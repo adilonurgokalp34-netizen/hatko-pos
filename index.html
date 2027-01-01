@@ -987,7 +987,10 @@ function addToCart(preset){
   const desc = hit && hit.desc ? hit.desc : 'Stok bilgisi girilmedi';
   const qty = Math.max(1, parseFloat($('qty').value)||1);
   if(!hit && !Number.isFinite(mPrice) && !$('q').value.trim()) return;
-
+if (!Number.isFinite(price) || price <= 0) {
+    alert('Fiyatı 0 TL olan ürün sepete eklenemez.');
+    return;
+  }
   cart.push({ id:Date.now()+Math.random(), code, name, price, qty, pct:0, discIds:[], note:'', desc });
   persist(true); renderCart(); renderPosDiscBar();
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
