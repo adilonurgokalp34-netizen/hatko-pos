@@ -157,4 +157,69 @@
     }
     .disc-pill.on {
       background:var(--ok); color:#fff; border-color:var(--ok);
-      box-shadow:0 2px 8px rgba(22,163,7
+      box-shadow:0 2px 8px rgba(22,163,74,.28);
+    }
+
+    /* QR Reader Container */
+    #qrReaderBox { width:100%; border-radius:12px; overflow:hidden; }
+    #qrReaderBox video { width:100% !important; height:auto !important; border-radius:12px; object-fit:cover; }
+
+    /* Loyverse-style Product Edit Modal */
+    .modal-ov {
+      position:fixed; inset:0; background:var(--loy-bg); color:#fff; z-index:100;
+      display:flex; flex-direction:column; overflow-y:auto;
+      padding-bottom: var(--sab);
+    }
+    .modal-hd {
+      display:flex; align-items:center; justify-content:space-between;
+      padding: calc(14px + var(--sat)) 16px 14px; background:var(--loy-bar); border-bottom:1px solid #333;
+      position:sticky; top:0; z-index:5;
+    }
+    .modal-hd button { background:transparent; border:none; color:#fff; font-size:22px; cursor:pointer; padding:4px 8px; min-height:38px; }
+    .modal-hd .m-title { font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60%; }
+    .modal-hd .m-save { color:var(--loy-green); font-size:14px; font-weight:800; letter-spacing:.5px; }
+    .modal-bd { padding:18px 16px; max-width:560px; width:100%; margin:0 auto; }
+    .m-sec { margin-bottom:22px; }
+    .m-lbl { color:var(--loy-green); font-size:13px; font-weight:700; margin-bottom:10px; }
+    .qty-bar { display:flex; align-items:center; gap:14px; }
+    .qty-btn {
+      width:48px; height:48px; border-radius:6px; border:1px solid #555;
+      background:#2f2f2f; color:#fff; font-size:26px; font-weight:300; cursor:pointer;
+      display:grid; place-items:center; flex:0 0 48px;
+    }
+    .qty-inp {
+      flex:1; background:transparent; border:none; border-bottom:1px solid #777;
+      border-radius:0; color:#fff; text-align:center; font-size:20px; padding:8px 0;
+    }
+    .m-note {
+      width:100%; background:transparent; border:none; border-bottom:1px solid #777;
+      border-radius:0; color:#fff; font-size:16px; padding:8px 0; outline:none;
+    }
+    .sw-row {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 0; border-bottom:1px solid #2b2b2b; cursor:pointer;
+    }
+    .sw-name { font-size:16px; color:#f1f5f9; }
+    .switch { position:relative; display:inline-block; width:50px; height:28px; flex:0 0 50px; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; cursor:pointer; inset:0; background:#777; transition:.2s; border-radius:34px; }
+    .slider:before { position:absolute; content:""; height:22px; width:22px; left:3px; bottom:3px; background:#fff; transition:.2s; border-radius:50%; }
+    .switch input:checked + .slider { background:var(--loy-green); }
+    .switch input:checked + .slider:before { transform:translateX(22px); }
+    .m-desc { font-size:15px; color:#e2e8f0; }
+    .m-del {
+      width:100%; background:transparent; border:1px solid #e05a3a; color:#e05a3a;
+      padding:13px; border-radius:6px; font-weight:800; font-size:14px; letter-spacing:.5px;
+      cursor:pointer; margin-top:8px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo"><img src="icon.png?v=7" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#00
