@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Hatko Square POS v7.1</title>
+  <title>Hatko Square POS v7.2</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hatko POS" />
   <meta name="theme-color" content="#111827" />
-  <link rel="icon" type="image/png" href="icon.png?v=7" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="icon" type="image/png" href="icon.png?v=7.2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.2" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.2&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
+  <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
@@ -160,9 +160,10 @@
       box-shadow:0 2px 8px rgba(22,163,74,.28);
     }
 
-    /* QR Reader Container */
-    #qrReaderBox { width:100%; border-radius:12px; overflow:hidden; }
-    #qrReaderBox video { width:100% !important; height:auto !important; border-radius:12px; object-fit:cover; }
+    /* Quagga2 Scanner Container */
+    #qrReaderBox { width:100%; border-radius:12px; overflow:hidden; position:relative; background:#000; }
+    #qrReaderBox video, #qrReaderBox canvas { width:100% !important; height:auto !important; border-radius:12px; display:block; }
+    #qrReaderBox canvas.drawingBuffer { position:absolute; top:0; left:0; width:100% !important; height:100% !important; pointer-events:none; }
 
     /* Loyverse-style Product Edit Modal */
     .modal-ov {
@@ -220,9 +221,9 @@
 <div id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="brand">
-      <div class="logo"><img src="icon.png?v=7" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo"><img src="icon.png?v=7.2" alt="π" onerror="this.outerHTML='π'" /></div>
       <div>
-        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.1</span></div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.2</span></div>
         <div class="hint">Canlı Bulut Senkron · Şube & Cari Terminal</div>
       </div>
     </div>
@@ -265,9 +266,9 @@
 <div id="appView" class="hide">
   <header class="topbar">
     <div class="top-left">
-      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.2" alt="π" onerror="this.outerHTML='π'" /></div>
       <div style="min-width:0">
-        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.1</span></div>
+        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.2</span></div>
         <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
           <span id="uName">-</span>
           <span id="uRoleBadge" class="badge">SATIŞ</span>
@@ -594,7 +595,7 @@ const DEFAULT_DISCS = [
 const $ = id => document.getElementById(id);
 const fmt = n => '₺' + Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-// Türkçe karakter ve barkod normalizasyonu (v7.1 Eşleşme Motoru)
+// Türkçe karakter ve barkod normalizasyonu (v7.2 Eşleşme Motoru)
 const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
   .replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u')
   .replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
@@ -613,7 +614,6 @@ let sales = safeJson(K_SALES, []);
 let discs = safeJson(K_DISCS, DEFAULT_DISCS);
 let session = safeJson(K_SESS, null);
 let authMode = 'login';
-let qrScanner = null;
 let editingId = null;
 let suppressPush = false;
 let lastStockVersion = 0;
@@ -889,6 +889,7 @@ function enterApp(){
 
 $('btnLogout').onclick = () => {
   if(confirm('Oturumdan çıkış yapılsın mı?')){
+    stopQuagga();
     session = null;
     persist(true);
     enterApp();
@@ -899,6 +900,7 @@ $('activeStore').onchange = () => {
 };
 
 function switchTab(tab){
+  if(tab !== 'pos') stopQuagga();
   document.querySelectorAll('#navBar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ['pos','price','stock','reports','users'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
   if(tab === 'pos') renderPosDiscBar();
@@ -908,7 +910,7 @@ function switchTab(tab){
 }
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-// v7.1 Gelişmiş Eşleşme Motoru
+// v7.2 Gelişmiş Eşleşme Motoru
 function findProduct(q){
   const raw = (q||'').trim();
   if(!raw) return null;
@@ -1397,69 +1399,94 @@ $('restoreFile').onchange = async e => {
   } catch(err){ alert('Yedek okunamadı.'); }
 };
 
-$('btnCam').onclick = async () => {
-  const box = $('qrReaderBox');
-  if(qrScanner){
-    try{ await qrScanner.stop(); qrScanner.clear(); }catch(e){}
-    qrScanner=null; box.innerHTML=''; $('btnCam').textContent='Kamera';
+// ============ QUAGGA2 SERİ BARKOD OKUYUCU (v7.2) ============
+let quaggaRunning = false;
+let lastScannedCode = '';
+let lastScannedAt = 0;
+
+function stopQuagga() {
+  if (quaggaRunning && typeof Quagga !== 'undefined') {
+    try { Quagga.offDetected(onQuaggaDetected); } catch(e){}
+    try { Quagga.stop(); } catch(e){}
+  }
+  quaggaRunning = false;
+  $('qrReaderBox').innerHTML = '';
+  $('btnCam').textContent = 'Kamera';
+}
+
+function playBeep() {
+  if (navigator.vibrate) navigator.vibrate(60);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine'; osc.frequency.value = 1200;
+    osc.connect(ctx.destination); osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch(e){}
+}
+
+function onQuaggaDetected(res) {
+  const code = res && res.codeResult && res.codeResult.code ? String(res.codeResult.code).trim() : '';
+  if (!code || code.length < 4) return;
+
+  const now = Date.now();
+  if (code === lastScannedCode && (now - lastScannedAt) < 1500) return;
+  lastScannedCode = code;
+  lastScannedAt = now;
+
+  playBeep();
+  const hit = findProduct(code);
+  const finalCode = hit ? hit.code : code;
+  $('q').value = finalCode;
+  addToCart(hit || undefined);
+  $('qHint').textContent = hit
+    ? `✓ Eklendi: ${hit.name} [${hit.code}]`
+    : `Okundu ama stokta yok: ${finalCode}`;
+}
+
+$('btnCam').onclick = () => {
+  if (quaggaRunning) {
+    stopQuagga();
     return;
   }
-  if(typeof Html5Qrcode === 'undefined') return alert('Barkod okuyucu yüklenemedi.');
-  try {
-    const formats = (typeof Html5QrcodeSupportedFormats !== 'undefined') ? [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.CODE_128,
-      Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.UPC_A,
-      Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.ITF,
-      Html5QrcodeSupportedFormats.QR_CODE
-    ] : undefined;
+  if (typeof Quagga === 'undefined') return alert('Quagga2 barkod okuyucu yüklenemedi.');
 
-    qrScanner = new Html5Qrcode('qrReaderBox', {
-      formatsToSupport: formats,
-      experimentalFeatures: { useBarCodeDetectorIfSupported: false }
-    });
-    $('btnCam').textContent='Kapat';
-    await qrScanner.start(
-      { facingMode: 'environment' },
-      {
-        fps: 20,
-        aspectRatio: 1.5,
-        qrbox: (vw, vh) => {
-          const w = Math.floor(vw * 0.88);
-          const h = Math.floor(vh * 0.50);
-          return { width: Math.max(220, w), height: Math.max(140, h) };
-        }
-      },
-      async (txt) => {
-        if(navigator.vibrate) navigator.vibrate(80);
-        try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          osc.type = 'sine'; osc.frequency.value = 1200;
-          osc.connect(ctx.destination); osc.start();
-          osc.stop(ctx.currentTime + 0.08);
-        } catch(e){}
-
-        const hit = findProduct(txt);
-        const finalCode = hit ? hit.code : (txt || '').trim();
-        $('q').value = finalCode;
-        addToCart(hit || undefined);
-        $('qHint').textContent = hit
-          ? `✓ Eklendi: ${hit.name} [${hit.code}]`
-          : `Okundu ama stokta yok: ${finalCode}`;
-
-        try{ await qrScanner.stop(); qrScanner.clear(); }catch(e){}
-        qrScanner=null; box.innerHTML=''; $('btnCam').textContent='Kamera';
-      },
-      () => {}
-    );
-  } catch(e){
-    qrScanner=null; $('btnCam').textContent='Kamera';
-    alert('Kamera açılamadı: ' + e);
-  }
+  $('btnCam').textContent = 'Kapat';
+  Quagga.init({
+    inputStream: {
+      name: 'Live',
+      type: 'LiveStream',
+      target: $('qrReaderBox'),
+      constraints: {
+        facingMode: 'environment',
+        width: { min: 640, ideal: 1280 },
+        height: { min: 480, ideal: 720 }
+      }
+    },
+    locator: { patchSize: 'medium', halfSample: true },
+    numOfWorkers: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
+    frequency: 15,
+    decoder: {
+      readers: [
+        'ean_reader',
+        'ean_8_reader',
+        'code_128_reader',
+        'code_39_reader',
+        'upc_reader',
+        'upc_e_reader',
+        'i2of5_reader'
+      ]
+    },
+    locate: true
+  }, (err) => {
+    if (err) {
+      stopQuagga();
+      return alert('Kamera açılamadı: ' + err);
+    }
+    quaggaRunning = true;
+    Quagga.start();
+    Quagga.onDetected(onQuaggaDetected);
+  });
 };
 
 startCloudSync();
