@@ -599,7 +599,6 @@ const DEFAULT_DISCS = [
 const $ = id => document.getElementById(id);
 const fmt = n => '₺' + Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-// Türkçe karakter ve barkod normalizasyonu (v7.3 Eşleşme Motoru)
 const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
   .replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u')
   .replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
@@ -928,7 +927,7 @@ function switchTab(tab){
 }
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-// v7.3 Çoklu Barkod / Koli Barkodu Eşleşme Motoru
+// Sıkı Barkod / Koli Barkodu Eşleşme Motoru (kuyruk/endsWith kapalı)
 function findProduct(q){
   const raw = (q||'').trim();
   if(!raw) return null;
@@ -1505,21 +1504,24 @@ function playBeep() {
 
 function onQuaggaDetected(res) {
   const code = res && res.codeResult && res.codeResult.code ? String(res.codeResult.code).trim() : '';
-  if (!code || code.length < 4) return;
+  if (!code || code.length < 6) return;
 
   const now = Date.now();
   if (code === lastScannedCode && (now - lastScannedAt) < 1500) return;
   lastScannedCode = code;
   lastScannedAt = now;
 
-  playBeep();
   const hit = findProduct(code);
-  const finalCode = hit ? hit.code : code;
-  $('q').value = finalCode;
-  addToCart(hit || undefined);
-  $('qHint').textContent = hit
-    ? `✓ Eklendi: ${hit.name} [${hit.code}]`
-    : `Okundu ama stokta yok: ${finalCode}`;
+  if (!hit) {
+    $('q').value = code;
+    $('qHint').textContent = `✕ Stokta yok (sepete eklenmedi): ${code}`;
+    return;
+  }
+
+  playBeep();
+  $('q').value = hit.code;
+  addToCart(hit);
+  $('qHint').textContent = `✓ Eklendi (1 adet): ${hit.name} [${hit.code}]`;
 }
 
 $('btnCam').onclick = () => {
