@@ -1419,7 +1419,7 @@ $('btnCam').onclick = async () => {
 
     qrScanner = new Html5Qrcode('qrReaderBox', {
       formatsToSupport: formats,
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+      experimentalFeatures: { useBarCodeDetectorIfSupported: false }
     });
     $('btnCam').textContent='Kapat';
     await qrScanner.start(
