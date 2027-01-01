@@ -553,7 +553,11 @@ window.onerror = function(msg, url, line, col, err) {
   console.error('Global error:', msg, line, col, err);
   return false;
 };
-
+function canAddToCart(item) {
+  if (!item) return false;
+  const price = Number(item.price ?? item.fiyat ?? 0);
+  return Number.isFinite(price) && price > 0;
+}
 // ============ FIREBASE CONFIG ============
 const firebaseConfig = {
   apiKey: "AIzaSyDAzFBE2mYFF-pphz-gizVopeo2PZfA23Q",
