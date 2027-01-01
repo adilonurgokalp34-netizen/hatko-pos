@@ -953,27 +953,16 @@ function findProduct(q){
     }
   }
 
-  const digits = (gs1 || raw).replace(/\D/g,'');
-  if(digits.length >= 8){
-    const tail12 = digits.slice(-12);
-    const tail8 = digits.slice(-8);
-    for(const [k, v] of entries){
-      const codes = getItemBarcodes(k, v);
-      for(const bc of codes){
-        const bd = bc.replace(/\D/g,'');
-        if(bd.length >= 6 && (bd === digits || bd.endsWith(tail12) || digits.endsWith(bd) || bd.endsWith(tail8))){
-          return { code: k, matchedBarcode: bc, ...v };
-        }
-      }
-    }
-  }
-
+  // Yazarak arama (kamera okumasında kullanılmaz)
   const qWords = normTr(raw).split(' ').filter(Boolean);
-  const hitText = entries.find(([k, v]) => {
-    const hay = normTr(getItemBarcodes(k, v).join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
-    return qWords.every(w => hay.includes(w));
-  });
-  return hitText ? { code: hitText[0], matchedBarcode: hitText[0], ...hitText[1] } : null;
+  if(qWords.length && !/^\d{6,}$/.test(normCode(raw))){
+    const hitText = entries.find(([k, v]) => {
+      const hay = normTr(getItemBarcodes(k, v).join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
+      return qWords.every(w => hay.includes(w));
+    });
+    if(hitText) return { code: hitText[0], matchedBarcode: hitText[0], ...hitText[1] };
+  }
+  return null;
 }
 
 $('q').oninput = () => {
