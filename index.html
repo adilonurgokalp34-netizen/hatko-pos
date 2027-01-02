@@ -1468,7 +1468,6 @@ $('restoreFile').onchange = async e => {
 let quaggaRunning = false;
 let lastScannedCode = '';
 let lastScannedAt = 0;
-let scanVotes = new Map();
 let sharedAudioCtx = null;
 
 function unlockAudioCtx() {
@@ -1490,7 +1489,6 @@ function stopQuagga() {
     try { Quagga.stop(); } catch(e){}
   }
   quaggaRunning = false;
-  scanVotes.clear();
   $('qrReaderBox').innerHTML = '';
   $('btnCam').textContent = 'Kamera';
 }
@@ -1515,77 +1513,39 @@ function playBeep(ok = true) {
   } catch(e){}
 }
 
-const ALLOWED_FORMATS = new Set([
-  'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'i2of5'
-]);
-
-function isValidBarcodeFormatAndCode(code, format) {
-  const clean = String(code || '').replace(/\s+/g, '').trim();
-  const fmt = String(format || '').toLowerCase();
-  if (fmt && !ALLOWED_FORMATS.has(fmt)) return false;
-  if (fmt.startsWith('ean') || fmt.startsWith('upc')) {
-    return /^\d+$/.test(clean) && [8, 12, 13, 14].includes(clean.length);
-  }
-  return /^[A-Za-z0-9\-_.]{6,32}$/.test(clean);
-}
-
-function isBoxInsideCenterBand(data) {
-  const box = data && data.box;
-  if (!Array.isArray(box) || !box.length) return true;
-  const vw = window.innerWidth || 1;
-  const vh = window.innerHeight || 1;
-  let sx = 0, sy = 0, n = 0;
-  for (const pt of box) {
-    if (Array.isArray(pt) && pt.length >= 2) {
-      sx += pt[0]; sy += pt[1]; n++;
-    }
-  }
-  if (!n) return true;
-  const cx = sx / n;
-  const cy = sy / n;
-  const rx = cx <= 1.5 ? cx : cx / vw;
-  const ry = cy <= 1.5 ? cy : cy / vh;
-  return rx >= 0.12 && rx <= 0.88 && ry >= 0.25 && ry <= 0.78;
-}
-
 function onQuaggaDetected(res) {
   const codeResult = res && res.codeResult;
-  const code = codeResult && codeResult.code ? String(codeResult.code).trim() : '';
-  const format = codeResult && codeResult.format ? String(codeResult.format) : '';
-  if (!code || code.length < 6) return;
-  if (!isValidBarcodeFormatAndCode(code, format)) return;
-  if (!isBoxInsideCenterBand(res)) return;
+  const rawCode = codeResult && codeResult.code ? String(codeResult.code).trim() : '';
+  const code = rawCode.replace(/\s+/g, '');
+  if (!code || code.length < 4) return;
 
   const now = Date.now();
-  if (code === lastScannedCode && (now - lastScannedAt) < 1500) return;
-
-  const prev = scanVotes.get(code) || { count: 0, ts: 0 };
-  const count = (now - prev.ts) < 950 ? prev.count + 1 : 1;
-  scanVotes.set(code, { count, ts: now });
-  if (count < 2) return;
-
-  scanVotes.delete(code);
-  lastScannedCode = code;
-  lastScannedAt = now;
+  if (code === lastScannedCode && (now - lastScannedAt) < 1100) return;
 
   const hit = findProduct(code);
   if (!hit) {
+    lastScannedCode = code;
+    lastScannedAt = now;
     playBeep(false);
     $('q').value = code;
-    $('qHint').textContent = `✕ Stokta yok (sepete eklenmedi): ${code}`;
+    $('qHint').textContent = `✕ Stokta yok (${codeResult?.format || '?'}) - sepete eklenmedi: ${code}`;
     return;
   }
 
   if (!canAddToCart(hit)) {
+    lastScannedCode = code;
+    lastScannedAt = now;
     playBeep(false);
     $('qHint').textContent = `✕ Fiyatı 0 TL (sepete eklenmedi): ${hit.name}`;
     return;
   }
 
+  lastScannedCode = code;
+  lastScannedAt = now;
   playBeep(true);
   $('q').value = hit.code;
   addToCart(hit);
-  $('qHint').textContent = `✓ Eklendi (1 adet): ${hit.name} [${hit.code}]`;
+  $('qHint').textContent = `✓ Eklendi: ${hit.name} [${hit.code}]`;
 }
 
 $('btnCam').onclick = () => {
@@ -1608,7 +1568,7 @@ $('btnCam').onclick = () => {
         height: { min: 480, ideal: 720 }
       }
     },
-    locator: { patchSize: 'medium', halfSample: true },
+    locator: { patchSize: 'medium', halfSample: false },
     numOfWorkers: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
     frequency: 15,
     decoder: {
@@ -1623,7 +1583,7 @@ $('btnCam').onclick = () => {
       ]
     },
     locate: true,
-    area: { top: '30%', right: '10%', left: '10%', bottom: '30%' }
+    area: { top: '20%', right: '5%', left: '5%', bottom: '20%' }
   }, (err) => {
     if (err) {
       stopQuagga();
