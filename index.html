@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Hatko Square POS v7.5</title>
+  <title>Hatko Square POS v7.6</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hatko POS" />
   <meta name="theme-color" content="#111827" />
-  <link rel="icon" type="image/png" href="icon.png?v=7.5" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.5" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.5&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
+  <link rel="icon" type="image/png" href="icon.png?v=7.6" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.6" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.6&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
   <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -69,6 +69,9 @@
     .msg-ok { background:#dcfce7; color:#166534; }
     .hint { font-size:12px; color:var(--mut); line-height:1.4; }
     .bc-tag { display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:1px 6px; font-size:11px; margin:2px 2px 0 0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .st-badge { display:inline-block; font-size:10px; font-weight:800; padding:1px 6px; border-radius:6px; margin:2px 4px 0 0; background:#dcfce7; color:#166534; }
+    .st-badge.low { background:#fef3c7; color:#92400e; }
+    .st-badge.zero { background:#fee2e2; color:#991b1b; }
 
     .topbar {
       background:var(--dark); color:#fff;
@@ -231,6 +234,18 @@
       padding:13px; border-radius:6px; font-weight:800; font-size:14px; letter-spacing:.5px;
       cursor:pointer; margin-top:8px;
     }
+
+    .receipt-pre {
+      background:#fff; color:#000; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:12px; line-height:1.4; padding:12px; border-radius:8px;
+      white-space:pre-wrap; width:100%; max-width:300px; margin:0 auto; border:1px dashed #999;
+    }
+    @media print {
+      body > *:not(#receiptModal) { display:none !important; }
+      #receiptModal { position:static !important; background:#fff !important; color:#000 !important; }
+      #receiptModal .modal-hd, #receiptModal .receipt-actions { display:none !important; }
+      .receipt-pre { border:none !important; max-width:58mm !important; padding:0 !important; font-size:11px !important; }
+    }
   </style>
 </head>
 <body>
@@ -238,9 +253,9 @@
 <div id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="brand">
-      <div class="logo"><img src="icon.png?v=7.5" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo"><img src="icon.png?v=7.6" alt="π" onerror="this.outerHTML='π'" /></div>
       <div>
-        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.5</span></div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.6</span></div>
         <div class="hint">Canlı Bulut Senkron · Şube & Cari Terminal</div>
       </div>
     </div>
@@ -283,9 +298,9 @@
   <div id="ptrBar" class="ptr-bar">Yenilemek için çek...</div>
   <header class="topbar">
     <div class="top-left">
-      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.5" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.6" alt="π" onerror="this.outerHTML='π'" /></div>
       <div style="min-width:0">
-        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.5</span></div>
+        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.6</span></div>
         <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
           <span id="uName">-</span>
           <span id="uRoleBadge" class="badge">SATIŞ</span>
@@ -294,6 +309,7 @@
       </div>
     </div>
     <div class="top-right">
+      <button id="btnRefresh" class="btn btn-ghost" title="Uygulamayı ve önbelleği yenile">↻</button>
       <select id="activeStore">
         <option value="Hatko Merkez">Hatko Merkez</option>
         <option value="Hatko Şube 2">Hatko Şube 2</option>
@@ -306,7 +322,7 @@
     <button class="on" data-tab="pos">Kasa / Satış</button>
     <button data-tab="price">Fiyat Gör</button>
     <button data-tab="stock" class="admin-only">Ürünler & Excel</button>
-    <button data-tab="reports" class="admin-only">Raporlar / Mikro CSV</button>
+    <button data-tab="reports" class="admin-only">Raporlar / Fişler</button>
     <button data-tab="users" class="admin-only">Personel & İndirimler</button>
   </nav>
 
@@ -342,7 +358,8 @@
           <div class="row">
             <select id="payType">
               <option value="cari">Cari (Taksitli)</option>
-              <option value="pesin">Peşin / Kart</option>
+              <option value="nakit">Peşin (Nakit)</option>
+              <option value="kart">Kredi Kartı</option>
             </select>
             <select id="months" style="max-width:120px">
               <option value="1">Tek (1 Ay)</option>
@@ -455,14 +472,13 @@
         <div class="row" style="justify-content:space-between">
           <div class="hint" id="repSummary">0 satış · Toplam ₺0,00</div>
           <div class="row" style="flex:0 0 auto">
-            <button id="btnExportCsv" class="btn btn-pri">Mikro Jump CSV İndir</button>
             <button id="btnClearSales" class="btn btn-err">Kayıtları Sil</button>
           </div>
         </div>
       </div>
       <div class="card table-wrap">
         <table>
-          <thead><tr><th>Tarih / Saat / Şube</th><th>Kullanıcı</th><th>Cari / Vade</th><th class="right">Toplam</th></tr></thead>
+          <thead><tr><th>Tarih / Şube</th><th>Kullanıcı</th><th>Cari / Ödeme</th><th class="right">Toplam</th><th>İşlem</th></tr></thead>
           <tbody id="repBody"></tbody>
         </table>
       </div>
@@ -544,11 +560,26 @@
     </div>
 
     <div class="m-sec">
-      <div class="m-lbl">Açıklama</div>
+      <div class="m-lbl">Açıklama / Şube Stok</div>
       <div id="mDescVal" class="m-desc">-</div>
     </div>
 
     <button id="mRemove" class="m-del">LİSTEDEN ÇIKART</button>
+  </div>
+</div>
+
+<div id="receiptModal" class="modal-ov hide">
+  <div class="modal-hd">
+    <button id="rClose" aria-label="Kapat">✕</button>
+    <div class="m-title">Fiş / ZJ-58 Özet</div>
+    <button id="rPrint" class="m-save">YAZDIR</button>
+  </div>
+  <div class="modal-bd">
+    <pre id="receiptText" class="receipt-pre"></pre>
+    <div class="row receipt-actions" style="margin-top:14px">
+      <button id="rCopy" class="btn btn-pri">Metni Kopyala</button>
+      <button id="rCloseBtn" class="btn btn-ghost">Kapat</button>
+    </div>
   </div>
 </div>
 
@@ -609,6 +640,33 @@ function normalizeBarcode(raw) {
   const gs1 = s.match(/^\(01\)(\d{8,})/);
   if (gs1) s = gs1[1];
   return s.replace(/[\s\-_]/g, '').toLowerCase();
+}
+
+async function hashPass(pw) {
+  const txt = 'hatko_v1:' + String(pw || '');
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return 'sha256:' + [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  return txt;
+}
+
+function parseBranchBadges(desc) {
+  const s = String(desc || '');
+  const tMatch = s.match(/Turhal:\s*(-?\d+)/i);
+  const kMatch = s.match(/Tokat:\s*(-?\d+)/i);
+  let html = '';
+  if (tMatch) {
+    const v = parseInt(tMatch[1], 10);
+    const cls = v <= 0 ? 'zero' : (v <= 2 ? 'low' : '');
+    html += `<span class="st-badge ${cls}">Turhal: ${v}</span>`;
+  }
+  if (kMatch) {
+    const v = parseInt(kMatch[1], 10);
+    const cls = v <= 0 ? 'zero' : (v <= 2 ? 'low' : '');
+    html += `<span class="st-badge ${cls}">Tokat: ${v}</span>`;
+  }
+  return html;
 }
 
 function getItemBarcodes(item){
@@ -742,19 +800,21 @@ function showAuthMsg(txt, isErr=true){ const m = $('authMsg'); m.textContent = t
 $('tLogin').onclick = () => { authMode='login'; $('tLogin').classList.add('on'); $('tReg').classList.remove('on'); $('regFields').classList.add('hide'); $('btnAuth').textContent='Giriş Yap'; $('authMsg').classList.add('hide'); };
 $('tReg').onclick = () => { authMode='register'; $('tReg').classList.add('on'); $('tLogin').classList.remove('on'); $('regFields').classList.remove('hide'); $('btnAuth').textContent='Gmail ile Kaydol ve Gir'; $('authMsg').classList.add('hide'); };
 
-$('btnAuth').onclick = () => {
+$('btnAuth').onclick = async () => {
   const email = $('aEmail').value.trim().toLowerCase(), pass = $('aPass').value;
   if(!email || !email.includes('@')) return showAuthMsg('Geçerli bir Gmail / e-posta yaz.');
   if(!pass || pass.length < 4) return showAuthMsg('Şifre en az 4 karakter olsun.');
+  const hashed = await hashPass(pass);
   if(authMode === 'register'){
     if(users.some(u => u.email.toLowerCase() === email)) return showAuthMsg('Bu e-posta zaten kayıtlı.');
     const isFirst = users.length === 0;
-    const user = { email, pass, name: $('aName').value.trim() || email.split('@')[0], store: $('aStore').value, role: isFirst ? 'admin' : 'staff', locked: isFirst };
+    const user = { email, pass: hashed, name: $('aName').value.trim() || email.split('@')[0], store: $('aStore').value, role: isFirst ? 'admin' : 'staff', locked: isFirst };
     users.push(user); session = { email: user.email, name: user.name, role: user.role, store: user.store };
     localStorage.setItem(K_LAST, user.email); persist(); enterApp();
   } else {
-    const user = users.find(u => u.email.toLowerCase() === email && u.pass === pass);
+    const user = users.find(u => u.email.toLowerCase() === email && (u.pass === hashed || u.pass === pass));
     if(!user) return showAuthMsg('E-posta veya şifre yanlış.');
+    if(user.pass === pass && user.pass !== hashed){ user.pass = hashed; pushMeta(); }
     session = { email: user.email, name: user.name, role: user.role, store: user.store };
     localStorage.setItem(K_LAST, user.email); persist(true); enterApp();
   }
@@ -776,6 +836,18 @@ function enterApp(){
 
 $('btnLogout').onclick = () => { if(confirm('Çıkış yapılsın mı?')){ stopQuagga(); session = null; persist(true); enterApp(); } };
 $('activeStore').onchange = () => { if(session){ session.store = $('activeStore').value; persist(true); } };
+
+async function forceRefreshApp(){
+  try {
+    if('caches' in window){
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    await checkRemoteVersion();
+  } catch(e){}
+  location.reload();
+}
+$('btnRefresh').onclick = forceRefreshApp;
 
 function switchTab(tab){
   if(tab !== 'pos') stopQuagga();
@@ -883,11 +955,17 @@ function calcTotals(){
   return { disc, netInc };
 }
 function buildInstallments(total){
-  const type = $('payType').value, n = type === 'pesin' ? 1 : Math.max(1, parseInt($('months').value,10)||1);
+  const type = $('payType').value, n = type !== 'cari' ? 1 : Math.max(1, parseInt($('months').value,10)||1);
   const cents = Math.round((Number(total)||0) * 100), base = Math.floor(cents / n), rem = cents - base * n;
   const start = $('firstDate').value ? new Date($('firstDate').value + 'T00:00:00') : new Date(), arr = [];
   for(let i=0;i<n;i++){ const dt = new Date(start); dt.setMonth(start.getMonth()+i); arr.push({ no:i+1, date:dt.toLocaleDateString('tr-TR'), amt:(base+(i<rem?1:0))/100 }); }
   return arr;
+}
+function payLabel(t){
+  if(t === 'nakit') return 'Peşin (Nakit)';
+  if(t === 'kart') return 'Kredi Kartı';
+  if(t === 'pesin') return 'Peşin';
+  return 'Cari (Taksitli)';
 }
 function renderCart(){
   const tb = $('cartBody'); tb.innerHTML = '';
@@ -895,15 +973,16 @@ function renderCart(){
   for(const it of cart){
     const net = Math.max(0, it.price * it.qty * (1 - (it.pct||0)/100)), inc = mode === 'inc' ? net : net * (1 + rate);
     const tags = (it.discIds||[]).map(id => { const d = discs.find(x=>x.id===id); return d ? `${d.name} %${d.pct}` : ''; }).filter(Boolean).join(', ');
+    const stBadges = parseBranchBadges(it.desc);
     const tr = document.createElement('tr'); tr.className = 'cart-row'; tr.onclick = () => openEditModal(it.id);
-    tr.innerHTML = `<td><b>${it.name}</b><div class="hint">${it.code}${tags?` · <b style="color:#16a34a">${tags}</b>`:''}${it.note?` · Not: ${it.note}`:''}</div></td><td class="nowrap">${it.qty}</td><td class="pprice">${fmt(inc)}</td>`;
+    tr.innerHTML = `<td><b>${it.name}</b><div class="hint">${it.code}${tags?` · <b style="color:#16a34a">${tags}</b>`:''}${it.note?` · Not: ${it.note}`:''}</div>${stBadges?`<div>${stBadges}</div>`:''}</td><td class="nowrap">${it.qty}</td><td class="pprice">${fmt(inc)}</td>`;
     tb.appendChild(tr);
   }
   const { disc, netInc } = calcTotals();
   $('kDisc').textContent = '−' + fmt(disc); $('kTotal').textContent = fmt(netInc);
-  const isCari = $('payType').value === 'cari'; $('months').disabled = !isCari;
+  const type = $('payType').value; const isCari = type === 'cari'; $('months').disabled = !isCari;
   const plan = buildInstallments(netInc);
-  $('planTitle').textContent = isCari && plan.length > 1 ? `Cari ${plan.length} Ay: ${fmt(plan[0].amt)} / ay` : 'Peşin / Tek Çekim';
+  $('planTitle').textContent = isCari && plan.length > 1 ? `Cari ${plan.length} Ay: ${fmt(plan[0].amt)} / ay` : payLabel(type);
   $('planList').textContent = plan.map(p => `${p.no}. ${p.date}: ${fmt(p.amt)}`).join(' · ');
 }
 ['payType','months','firstDate','kdvMode','kdvRate'].forEach(id => { $(id).onchange = renderCart; $(id).oninput = renderCart; });
@@ -932,6 +1011,47 @@ $('mSave').onclick     = () => {
   let totalPct = 0; for(const did of checked){ const d = discs.find(x=>x.id===did); if(d) totalPct += Number(d.pct)||0; }
   it.pct = Math.min(100, totalPct);
   persist(true); renderCart(); renderPosDiscBar(); $('editModal').classList.add('hide'); editingId = null;
+};
+
+function buildReceiptText(s){
+  const lines = [
+    '        HATKO HOME',
+    `   ${s.store || 'Hatko Merkez'}`,
+    '--------------------------------',
+    `Tarih : ${s.ts || ''}`,
+    `Kasiyer: ${s.user || ''}`,
+    `Cari  : ${s.cari || '-'}`,
+    `Odeme : ${payLabel(s.payType)}${s.payType==='cari'&&s.months>1?' ('+s.months+' Ay)':''}`,
+    '--------------------------------'
+  ];
+  for(const it of (s.rows || [])){
+    const net = Math.max(0, (Number(it.price)||0) * (Number(it.qty)||1) * (1 - (Number(it.pct)||0)/100));
+    lines.push(`${it.name}`);
+    lines.push(`  ${it.qty} x ${fmt(it.price)}${it.pct?' (-%'+it.pct+')':''} = ${fmt(net)}`);
+    if(it.note) lines.push(`  Not: ${it.note}`);
+  }
+  lines.push('--------------------------------');
+  lines.push(`TOPLAM : ${fmt(s.total)}`);
+  if(s.payType==='cari' && Array.isArray(s.plan) && s.plan.length > 1){
+    lines.push('--------------------------------');
+    lines.push('TAKSIT PLANI:');
+    for(const p of s.plan) lines.push(`  ${p.no}. ${p.date} : ${fmt(p.amt)}`);
+  }
+  lines.push('--------------------------------');
+  lines.push('   Tesekkur Ederiz!');
+  return lines.join('\n');
+}
+
+function openReceiptModal(saleObj){
+  $('receiptText').textContent = buildReceiptText(saleObj);
+  $('receiptModal').classList.remove('hide');
+}
+$('rClose').onclick = () => $('receiptModal').classList.add('hide');
+$('rCloseBtn').onclick = () => $('receiptModal').classList.add('hide');
+$('rPrint').onclick = () => window.print();
+$('rCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('receiptText').textContent); alert('Fiş metni kopyalandı.'); }
+  catch(e){ alert('Kopyalanamadı, metni seçip kopyalayabilirsin.'); }
 };
 
 function renderTiles(filterQuery = ''){
@@ -964,15 +1084,17 @@ $('btnComplete').onclick = async () => {
     cari: $('cariName').value.trim() || '-', payType: $('payType').value, months: plan.length, plan, total: netInc, rows: [...cart]
   };
   cart = []; saveLocalOnly(); renderCart(); renderPosDiscBar();
-  if(salesCol){ try { await salesCol.add(saleObj); alert('Satış buluta kaydedildi.'); } catch(e){ sales.unshift(saleObj); saveLocalOnly(); } }
+  if(salesCol){ try { await salesCol.add(saleObj); } catch(e){ sales.unshift(saleObj); saveLocalOnly(); } }
   else { sales.unshift(saleObj); saveLocalOnly(); }
+  openReceiptModal(saleObj);
 };
 
 $('pQuery').oninput = () => {
   const hit = findProduct($('pQuery').value);
   if(hit){
     const barcodes = getItemBarcodes(hit);
-    $('pResult').innerHTML = `<div class="lbl">${hit.code}</div><div class="val">${fmt(hit.price)}</div><div class="hint">${hit.name}${hit.desc?' · '+hit.desc:''}${barcodes.length?' · Barkodlar: '+barcodes.join(', '):''}</div>`;
+    const stBadges = parseBranchBadges(hit.desc);
+    $('pResult').innerHTML = `<div class="lbl">${hit.code}</div><div class="val">${fmt(hit.price)}</div><div class="hint">${hit.name}${barcodes.length?' · Barkodlar: '+barcodes.join(', '):''}</div>${stBadges?`<div style="margin-top:6px">${stBadges}</div>`:''}`;
   } else {
     $('pResult').innerHTML = `<div class="lbl">Sonuç</div><div class="val">Bulunamadı</div><div class="hint">Sadece birebir barkoddan veya ürün adından arar.</div>`;
   }
@@ -1113,12 +1235,13 @@ function renderStock(){
     const safeCode = code.replace(/"/g,'&quot;');
     const barcodes = getItemBarcodes(item);
     const bcHtml = barcodes.map(b => `<span class="bc-tag">${b}</span>`).join('');
+    const stBadges = parseBranchBadges(item.desc);
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="nowrap"><code>${code}</code>${bcHtml?`<div>${bcHtml}</div>`:''}</td><td class="pname">${item.name}</td><td class="pprice">${fmt(item.price)}</td><td><span class="hint">${item.desc||'-'}</span></td><td><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></td>`;
+    tr.innerHTML = `<td class="nowrap"><code>${code}</code>${bcHtml?`<div>${bcHtml}</div>`:''}</td><td class="pname">${item.name}</td><td class="pprice">${fmt(item.price)}</td><td>${stBadges||`<span class="hint">${item.desc||'-'}</span>`}</td><td><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></td>`;
     tb.appendChild(tr);
     if(cards){
       const div = document.createElement('div'); div.className = 's-card';
-      div.innerHTML = `<div class="s-card-left"><div class="s-card-name">${item.name}</div><div class="s-card-meta">Kod: <b>${code}</b>${item.desc?' · '+item.desc:''}${bcHtml?`<div>${bcHtml}</div>`:''}</div></div><div class="s-card-right"><div class="s-card-price">${fmt(item.price)}</div><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></div>`;
+      div.innerHTML = `<div class="s-card-left"><div class="s-card-name">${item.name}</div><div class="s-card-meta">Kod: <b>${code}</b>${bcHtml?`<div>${bcHtml}</div>`:''}${stBadges?`<div style="margin-top:3px">${stBadges}</div>`:''}</div></div><div class="s-card-right"><div class="s-card-price">${fmt(item.price)}</div><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></div>`;
       cards.appendChild(div);
     }
   }
@@ -1132,26 +1255,31 @@ window.delStock = async c => { delete stock[c]; saveLocalOnly(); renderStock(); 
 
 function renderReports(){
   const sum = sales.reduce((a,b)=>a+(Number(b.total)||0),0);
-  $('repSummary').textContent = `${sales.length} satış · Toplam ${fmt(sum)}`;
+  const nakit = sales.filter(r=>r.payType==='nakit'||r.payType==='pesin').reduce((a,b)=>a+(Number(b.total)||0),0);
+  const kart = sales.filter(r=>r.payType==='kart').reduce((a,b)=>a+(Number(b.total)||0),0);
+  const cari = sales.filter(r=>r.payType==='cari').reduce((a,b)=>a+(Number(b.total)||0),0);
+  $('repSummary').textContent = `${sales.length} satış · Toplam ${fmt(sum)} (Nakit: ${fmt(nakit)} · Kart: ${fmt(kart)} · Cari: ${fmt(cari)})`;
   const tb = $('repBody'); tb.innerHTML = '';
-  for(const r of sales){
-    const vade = r.payType==='cari'&&r.months>1?`${r.months} ay (${fmt(r.plan?.[0]?.amt||0)}/ay)`:'Peşin';
+  sales.forEach((r, idx) => {
+    const vade = r.payType==='cari'&&r.months>1?`${r.months} ay (${fmt(r.plan?.[0]?.amt||0)}/ay)`:payLabel(r.payType);
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${r.store}</div></td><td>${r.user}</td><td><b>${r.cari}</b><div class="hint">${vade}</div></td><td class="pprice">${fmt(r.total)}</td>`;
+    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${r.store}</div></td><td>${r.user}</td><td><b>${r.cari}</b><div class="hint">${vade}</div></td><td class="pprice">${fmt(r.total)}</td><td class="nowrap"><button class="btn btn-pri btn-sm" onclick="showSaleReceipt(${idx})">Fiş</button> <button class="btn btn-err btn-sm" onclick="deleteSingleSale(${idx})">İptal</button></td>`;
     tb.appendChild(tr);
-  }
+  });
 }
-$('btnExportCsv').onclick = () => {
-  const out = [['TarihSaat','Sube','Kullanici','Email','Cari','Odeme','TaksitAy','Kod','Barkodlar','Urun','Adet','Birim','IndPct','Not','ToplamTL']];
-  for(const r of [...sales].reverse()) for(const it of (r.rows||[])){
-    const stItem = stock[it.code];
-    const bcs = stItem ? getItemBarcodes(stItem).join(',') : '';
-    out.push([r.ts,r.store,r.user,r.email,r.cari,r.payType,r.months,it.code,bcs,it.name,it.qty,it.price,it.pct||0,it.note||'',Number(r.total||0).toFixed(2)]);
+window.showSaleReceipt = idx => { const s = sales[idx]; if(s) openReceiptModal(s); };
+window.deleteSingleSale = async idx => {
+  const s = sales[idx]; if(!s) return;
+  if(!confirm(`"${s.cari}" (${fmt(s.total)}) satışı iptal edilsin mi?`)) return;
+  if(salesCol && s._docId){
+    try { await salesCol.doc(s._docId).delete(); } catch(e){ alert('Silinemedi: '+e.message); }
+  } else {
+    sales.splice(idx, 1); saveLocalOnly(); renderReports();
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.map(x=>x.join(';')).join('\n')],{type:'text/csv;charset=utf-8'})); a.download = 'hatko-mikro-satis.csv'; a.click();
 };
+
 $('btnClearSales').onclick = async () => {
-  if(!confirm('Satışlar silinsin mi?')) return;
+  if(!confirm('Tüm satışlar silinsin mi?')) return;
   if(salesCol){ const snap = await salesCol.get(); const b = db.batch(); snap.forEach(d=>b.delete(d.ref)); await b.commit(); }
   sales = []; saveLocalOnly(); renderReports();
 };
@@ -1160,7 +1288,15 @@ function renderDiscs(){ const tb = $('discBody'); tb.innerHTML = ''; for(const d
 $('btnAddDisc').onclick = () => { const name=$('ndName').value.trim(), pct=parseFloat($('ndPct').value); if(!name||!Number.isFinite(pct)||pct<=0) return; discs.push({id:'d'+Date.now(),name,pct}); persist(); renderDiscs(); renderPosDiscBar(); $('ndName').value=''; $('ndPct').value=''; };
 window.delDisc = id => { discs = discs.filter(x=>x.id!==id); persist(); renderDiscs(); renderPosDiscBar(); };
 
-$('btnAddUser').onclick = () => { const name=$('nuName').value.trim(), email=$('nuEmail').value.trim().toLowerCase(), pass=$('nuPass').value, role=$('nuRole').value; if(!email.includes('@')||pass.length<4) return; if(users.some(u=>u.email.toLowerCase()===email)) return; users.push({name:name||email.split('@')[0],email,pass,role,store:$('activeStore').value,locked:false}); persist(); renderUsers(); };
+$('btnAddUser').onclick = async () => {
+  const name=$('nuName').value.trim(), email=$('nuEmail').value.trim().toLowerCase(), pass=$('nuPass').value, role=$('nuRole').value;
+  if(!email.includes('@')||pass.length<4) return alert('Geçerli e-posta ve en az 4 karakter şifre gir.');
+  if(users.some(u=>u.email.toLowerCase()===email)) return alert('Bu e-posta zaten var.');
+  const hashed = await hashPass(pass);
+  users.push({name:name||email.split('@')[0],email,pass:hashed,role,store:$('activeStore').value,locked:false});
+  persist(); renderUsers();
+  $('nuName').value=''; $('nuEmail').value=''; $('nuPass').value='';
+};
 function renderUsers(){
   const tb = $('userBody'); tb.innerHTML = '';
   for(const u of users){
@@ -1257,28 +1393,39 @@ function handleDetectedBarcode(rawCode){
   pendingHits = 0;
 
   const hit = findProductExactBarcode(cleanRaw);
-  const price = hit ? Number(hit.price ?? 0) : 0;
-  if(hit && (!Number.isFinite(price) || price <= 0)){
-    lastScannedCode = code; lastScannedAt = now;
-    $('q').value = hit.code; $('qHint').style.color = '#dc2626';
-    $('qHint').textContent = `✕ Bu ürünün fiyatı yok: ${hit.name}`;
-    return;
+  let price = hit ? Number(hit.price ?? 0) : 0;
+
+  if(!hit || !Number.isFinite(price) || price <= 0){
+    scanLock = true; lastScannedCode = code; lastScannedAt = now;
+    playBeep(false);
+    const label = hit ? hit.name : `Barkod: ${cleanRaw}`;
+    const entered = prompt(`${label} stokta yok veya fiyatı 0 ₺.\nSepete eklemek için birim fiyat gir (iptal için boş bırak):`, '');
+    const parsed = parsePriceValue(entered);
+    if(!entered || !Number.isFinite(parsed) || parsed <= 0){
+      $('qHint').style.color = '#d97706';
+      $('qHint').textContent = `Atlandı (fiyat girilmedi): ${label}`;
+      setTimeout(()=>{ scanLock = false; }, SCAN_LOCK_MS);
+      return;
+    }
+    price = parsed;
+  } else {
+    scanLock = true; lastScannedCode = code; lastScannedAt = now;
   }
-  scanLock = true; lastScannedCode = code; lastScannedAt = now;
+
   const isInStock = !!hit;
   cart.push({
     id: Date.now() + Math.random(),
     code: isInStock ? hit.code : cleanRaw,
     name: isInStock ? (hit.name || cleanRaw) : cleanRaw,
-    price: isInStock ? price : 0,
+    price,
     qty: 1, pct: 0, discIds: [],
-    note: isInStock ? '' : 'Stokta yok',
+    note: isInStock ? '' : 'Stokta yok (elle fiyat)',
     desc: isInStock ? (hit.desc || '') : 'Stokta yok'
   });
   saveLocalOnly(); renderCart(); renderPosDiscBar(); playBeep(true);
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
   $('qHint').style.color='#16a34a';
-  $('qHint').textContent = isInStock ? `✓ Eklendi: ${hit.name}` : `✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
+  $('qHint').textContent = isInStock ? `✓ Eklendi: ${hit.name}` : `✓ Eklendi (${fmt(price)}): ${cleanRaw}`;
   renderTiles('');
   setTimeout(()=>{ scanLock = false; }, SCAN_LOCK_MS);
 }
@@ -1312,7 +1459,7 @@ $('btnCam').onclick=()=>{
   });
 };
 
-const APP_VERSION = '7.5';
+const APP_VERSION = '7.6';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -1348,6 +1495,7 @@ checkRemoteVersion();
   function canPtr(){
     if(!$('appView') || $('appView').classList.contains('hide')) return false;
     if(!$('editModal').classList.contains('hide')) return false;
+    if(!$('receiptModal').classList.contains('hide')) return false;
     if(quaggaRunning) return false;
     return window.scrollY <= 2;
   }
@@ -1380,16 +1528,7 @@ checkRemoteVersion();
     if(!triggered){ bar.classList.remove('show'); return; }
     bar.textContent = 'Yenileniyor...';
     bar.classList.add('show');
-    try {
-      if('caches' in window){
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      }
-      await checkRemoteVersion();
-      location.reload();
-    } catch(e){
-      location.reload();
-    }
+    await forceRefreshApp();
   }
 
   document.addEventListener('touchend', finishPtr, { passive: true });
