@@ -975,7 +975,7 @@ $('q').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); addToCart()
 function addToCart(preset){
   const hit = preset || findProduct($('q').value);
   const mPrice = parseFloat($('mPrice').value);
-  const price = Number.isFinite(mPrice) ? mPrice : (hit ? hit.price : 0);
+  const price = Number.isFinite(mPrice) ? mPrice : (hit ? Number(hit.price ?? hit.fiyat ?? 0) : 0);
   const name = $('mName').value.trim() || (hit ? hit.name : $('q').value.trim()) || 'Ürün';
   const code = hit ? hit.code : ($('q').value.trim() || '-');
   const desc = hit && hit.desc ? hit.desc : 'Stok bilgisi girilmedi';
@@ -1543,6 +1543,24 @@ function playBeep(ok = true) {
   } catch (e) {}
 }
 
+function applyMacroCameraTuning() {
+  try {
+    const video = $('qrReaderBox')?.querySelector('video');
+    const track = video && video.srcObject && video.srcObject.getVideoTracks ? video.srcObject.getVideoTracks()[0] : null;
+    if (!track || !track.applyConstraints) return;
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    const adv = [];
+    if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+      adv.push({ focusMode: 'continuous' });
+    }
+    if (caps.zoom) {
+      const targetZoom = Math.min(caps.zoom.max || 2, Math.max(caps.zoom.min || 1, 1.5));
+      adv.push({ zoom: targetZoom });
+    }
+    if (adv.length) track.applyConstraints({ advanced: adv }).catch(() => {});
+  } catch (e) {}
+}
+
 function handleDetectedBarcode(rawCode, format = '') {
   if (scanLock) return;
   const cleanRaw = String(rawCode || '').trim();
@@ -1564,15 +1582,14 @@ function handleDetectedBarcode(rawCode, format = '') {
     return;
   }
 
-  const name = hit ? hit.name : `Barkod ${cleanRaw}`;
-  const itemCode = hit ? hit.code : cleanRaw;
-  const desc = hit && hit.desc ? hit.desc : 'Stokta yok (barkoddan eklendi)';
-
   scanLock = true;
   lastScannedCode = code;
   lastScannedAt = now;
 
-  playBeep(true);
+  const name = hit ? hit.name : `Barkod ${cleanRaw}`;
+  const itemCode = hit ? hit.code : cleanRaw;
+  const desc = hit && hit.desc ? hit.desc : 'Stokta yok (barkoddan eklendi)';
+
   cart.push({
     id: Date.now() + Math.random(),
     code: itemCode,
@@ -1584,11 +1601,16 @@ function handleDetectedBarcode(rawCode, format = '') {
     note: hit ? '' : 'Stokta yoktu',
     desc
   });
-  persist(true);
+
+  saveLocalOnly();
   renderCart();
   renderPosDiscBar();
+  playBeep(true);
 
   $('q').value = '';
+  $('mName').value = '';
+  $('mPrice').value = '';
+  $('qty').value = '1';
   $('qHint').style.color = '#16a34a';
   $('qHint').textContent = hit
     ? `✓ Eklendi: ${name} [${itemCode}]`
@@ -1642,12 +1664,13 @@ $('btnCam').onclick = () => {
       type: 'LiveStream',
       target: $('qrReaderBox'),
       constraints: {
-        facingMode: 'environment',
-        width: { min: 640, ideal: 1280 },
-        height: { min: 480, ideal: 720 }
+        facingMode: { ideal: 'environment' },
+        width: { min: 1280, ideal: 1920 },
+        height: { min: 720, ideal: 1080 },
+        advanced: [{ focusMode: 'continuous' }]
       }
     },
-    locator: { patchSize: 'large', halfSample: false },
+    locator: { patchSize: 'medium', halfSample: false },
     numOfWorkers: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
     frequency: 15,
     decoder: {
@@ -1662,7 +1685,7 @@ $('btnCam').onclick = () => {
       ]
     },
     locate: true,
-    area: { top: '15%', right: '5%', left: '5%', bottom: '15%' }
+    area: { top: '20%', right: '8%', left: '8%', bottom: '20%' }
   }, (err) => {
     if (err) {
       stopQuagga();
@@ -1670,6 +1693,7 @@ $('btnCam').onclick = () => {
     }
     quaggaRunning = true;
     Quagga.start();
+    setTimeout(applyMacroCameraTuning, 450);
     Quagga.onDetected(onQuaggaDetected);
     startNativeBarcodeLoop();
   });
