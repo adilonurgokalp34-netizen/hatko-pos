@@ -592,13 +592,27 @@ const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
   .replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u')
   .replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
   .replace(/\s+/g,' ').trim();
-const normCode = s => (s||'').toString().replace(/^\(01\)/,'').replace(/[\s\-_]/g,'').toLowerCase();
+
+function normalizeBarcode(raw) {
+  let s = String(raw || '').trim();
+  const gs1 = s.match(/^\(01\)(\d{8,14})/);
+  if (gs1) s = gs1[1];
+  return s.replace(/[\s\-_]/g, '').toLowerCase();
+}
+
+function barcodeVariants(raw) {
+  const base = normalizeBarcode(raw);
+  if (!base) return [];
+  const set = new Set([base]);
+  const noZero = base.replace(/^0+/, '');
+  if (noZero) set.add(noZero);
+  if (/^\d{12}$/.test(base)) set.add('0' + base);
+  if (/^0\d{12}$/.test(base)) set.add(base.slice(1));
+  return [...set];
+}
+
+const normCode = s => normalizeBarcode(s);
 const stripZero = s => normCode(s).replace(/^0+/, '');
-const extractGs1Main = s => {
-  const str = (s||'').toString().trim();
-  const m = str.match(/^\(01\)(\d{8,14})/);
-  return m ? m[1] : '';
-};
 
 function getItemBarcodes(code, item){
   const list = [];
@@ -917,43 +931,39 @@ function switchTab(tab){
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
 function findProduct(q){
-  const raw = (q||'').trim();
+  const raw = String(q || '').trim();
   if(!raw) return null;
 
-  const gs1 = extractGs1Main(raw);
-  const candidates = gs1 ? [raw, gs1] : [raw];
+  const variants = barcodeVariants(raw);
   const entries = Object.entries(stock);
 
-  for(const cand of candidates){
-    if(stock[cand]) return { code: cand, matchedBarcode: cand, ...stock[cand] };
-    const cNorm = normCode(cand);
-    const cNoZero = stripZero(cand);
-
-    for(const [k, v] of entries){
-      const codes = getItemBarcodes(k, v);
-      for(const bc of codes){
-        const bn = normCode(bc);
-        if(bn === cNorm || (cNoZero && stripZero(bc) === cNoZero)){
-          return { code: k, matchedBarcode: bc, ...v };
-        }
+  for(const [code, item] of entries){
+    const codes = getItemBarcodes(code, item);
+    for(const bc of codes){
+      const bcVars = barcodeVariants(bc);
+      if(variants.some(v => bcVars.includes(v))){
+        return { code, matchedBarcode: bc, ...item };
       }
     }
   }
 
-  const qWords = normTr(raw).split(' ').filter(Boolean);
-  if(qWords.length && !/^\d{6,}$/.test(normCode(raw))){
+  const isPureCode = /^\(?\d[\d\s\-_]{5,}$/.test(raw);
+  if(!isPureCode){
+    const qWords = normTr(raw).split(' ').filter(Boolean);
     const hitText = entries.find(([k, v]) => {
-      const hay = normTr(getItemBarcodes(k, v).join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
+      const hay = normTr(getItemBarcodes(k, v).join(' ') + ' ' + (v.name || '') + ' ' + (v.desc || ''));
       return qWords.every(w => hay.includes(w));
     });
     if(hitText) return { code: hitText[0], matchedBarcode: hitText[0], ...hitText[1] };
   }
+
   return null;
 }
 
 $('q').oninput = () => {
   const val = $('q').value.trim();
   const hit = findProduct(val);
+  $('qHint').style.color = '';
   $('qHint').textContent = hit
     ? `Bulundu: ${hit.name} (${fmt(hit.price)})`
     : (val ? `"${val}" için eşleşen ürün bulunamadı.` : 'Barkod okut, ürün adı yaz veya aşağıdan dokunarak seç.');
@@ -977,6 +987,7 @@ function addToCart(preset){
   cart.push({ id:Date.now()+Math.random(), code, name, price, qty, pct:0, discIds:[], note:'', desc });
   persist(true); renderCart(); renderPosDiscBar();
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
+  $('qHint').style.color = '';
   $('qHint').textContent = 'Barkod okut, ürün adı yaz veya aşağıdan dokunarak seç.';
   renderTiles('');
 }
@@ -1466,8 +1477,11 @@ $('restoreFile').onchange = async e => {
 };
 
 let quaggaRunning = false;
+let nativeScanTimer = null;
+let nativeDetector = null;
 let lastScannedCode = '';
 let lastScannedAt = 0;
+let scanLock = false;
 let sharedAudioCtx = null;
 
 function unlockAudioCtx() {
@@ -1484,11 +1498,16 @@ document.addEventListener('pointerdown', unlockAudioCtx, { passive: true });
 document.addEventListener('touchstart', unlockAudioCtx, { passive: true });
 
 function stopQuagga() {
+  if (nativeScanTimer) {
+    clearInterval(nativeScanTimer);
+    nativeScanTimer = null;
+  }
   if (quaggaRunning && typeof Quagga !== 'undefined') {
     try { Quagga.offDetected(onQuaggaDetected); } catch(e){}
     try { Quagga.stop(); } catch(e){}
   }
   quaggaRunning = false;
+  scanLock = false;
   $('qrReaderBox').innerHTML = '';
   $('btnCam').textContent = 'Kamera';
 }
@@ -1498,7 +1517,6 @@ function playBeep(ok = true) {
     if (navigator.vibrate) navigator.vibrate(100);
     return;
   }
-
   if (navigator.vibrate) navigator.vibrate([35, 30, 35]);
   try {
     const ctx = unlockAudioCtx();
@@ -1513,11 +1531,9 @@ function playBeep(ok = true) {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t + i * gap);
-
       gain.gain.setValueAtTime(0.0001, t + i * gap);
       gain.gain.exponentialRampToValueAtTime(0.24, t + i * gap + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + i * gap + dur);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t + i * gap);
@@ -1526,22 +1542,22 @@ function playBeep(ok = true) {
   } catch (e) {}
 }
 
-function onQuaggaDetected(res) {
-  const codeResult = res && res.codeResult;
-  const rawCode = codeResult && codeResult.code ? String(codeResult.code).trim() : '';
-  const code = rawCode.replace(/\s+/g, '');
+function handleDetectedBarcode(rawCode, format = '') {
+  if (scanLock) return;
+  const cleanRaw = String(rawCode || '').trim();
+  const code = normalizeBarcode(cleanRaw);
   if (!code || code.length < 4) return;
 
   const now = Date.now();
-  if (code === lastScannedCode && (now - lastScannedAt) < 1100) return;
+  if (code === lastScannedCode && (now - lastScannedAt) < 1200) return;
 
   const hit = findProduct(code);
   if (!hit) {
     lastScannedCode = code;
     lastScannedAt = now;
+    $('q').value = cleanRaw;
     $('qHint').style.color = '#dc2626';
-    $('q').value = code;
-    $('qHint').textContent = `✕ Stokta yok (${codeResult?.format || '?'}) - sepete eklenmedi: ${code}`;
+    $('qHint').textContent = `✕ Stokta yok (${format || '?'}) - sepete eklenmedi: ${cleanRaw}`;
     return;
   }
 
@@ -1553,13 +1569,45 @@ function onQuaggaDetected(res) {
     return;
   }
 
+  scanLock = true;
   lastScannedCode = code;
   lastScannedAt = now;
   $('qHint').style.color = '#16a34a';
   playBeep(true);
   $('q').value = hit.code;
   addToCart(hit);
+  $('qHint').style.color = '#16a34a';
   $('qHint').textContent = `✓ Eklendi: ${hit.name} [${hit.code}]`;
+  setTimeout(() => { scanLock = false; }, 450);
+}
+
+function onQuaggaDetected(res) {
+  const codeResult = res && res.codeResult;
+  const rawCode = codeResult && codeResult.code ? String(codeResult.code).trim() : '';
+  handleDetectedBarcode(rawCode, codeResult && codeResult.format ? codeResult.format : '');
+}
+
+async function startNativeBarcodeLoop() {
+  if (typeof window.BarcodeDetector === 'undefined') return;
+  try {
+    const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'itf'];
+    nativeDetector = new window.BarcodeDetector({ formats });
+  } catch(e) {
+    return;
+  }
+
+  nativeScanTimer = setInterval(async () => {
+    if (!quaggaRunning || scanLock || !nativeDetector) return;
+    const video = $('qrReaderBox')?.querySelector('video');
+    if (!video || video.readyState < 2) return;
+    try {
+      const barcodes = await nativeDetector.detect(video);
+      if (barcodes && barcodes.length) {
+        const b = barcodes[0];
+        if (b && b.rawValue) handleDetectedBarcode(b.rawValue, b.format || 'native');
+      }
+    } catch(e) {}
+  }, 180);
 }
 
 $('btnCam').onclick = () => {
@@ -1582,7 +1630,7 @@ $('btnCam').onclick = () => {
         height: { min: 480, ideal: 720 }
       }
     },
-    locator: { patchSize: 'medium', halfSample: false },
+    locator: { patchSize: 'large', halfSample: false },
     numOfWorkers: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
     frequency: 15,
     decoder: {
@@ -1597,7 +1645,7 @@ $('btnCam').onclick = () => {
       ]
     },
     locate: true,
-    area: { top: '20%', right: '5%', left: '5%', bottom: '20%' }
+    area: { top: '15%', right: '5%', left: '5%', bottom: '15%' }
   }, (err) => {
     if (err) {
       stopQuagga();
@@ -1606,6 +1654,7 @@ $('btnCam').onclick = () => {
     quaggaRunning = true;
     Quagga.start();
     Quagga.onDetected(onQuaggaDetected);
+    startNativeBarcodeLoop();
   });
 };
 
