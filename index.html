@@ -291,7 +291,7 @@
       <div class="grid2">
         <div class="card">
           <div class="row">
-            <input id="q" placeholder="Barkod, koli barkodu, SKU veya ürün adı yaz..." autocomplete="off" />
+            <input id="q" placeholder="Barkod, koli barkodu veya ürün adı yaz..." autocomplete="off" />
             <button id="btnCam" class="btn btn-pri" style="flex:0 0 auto">Kamera</button>
           </div>
           <div id="qrReaderBox" style="margin-top:8px"></div>
@@ -403,7 +403,7 @@
             <select id="stockSort" style="max-width:175px;padding:8px 10px">
               <option value="name_asc">Ada Göre (A-Z)</option>
               <option value="name_desc">Ada Göre (Z-A)</option>
-              <option value="code_asc">Barkoda Göre (Artan)</option>
+              <option value="code_asc">Koda Göre (Artan)</option>
               <option value="price_asc">Fiyata Göre (Artan)</option>
               <option value="price_desc">Fiyata Göre (Azalan)</option>
             </select>
@@ -596,14 +596,19 @@ function barcodeVariants(raw) {
   if (/^0\d{12}$/.test(base)) set.add(base.slice(1));
   return [...set];
 }
-const normCode = s => normalizeBarcode(s);
-const stripZero = s => normCode(s).replace(/^0+/, '');
 
-function getItemBarcodes(code, item){
+// Sadece barkod listesi (Mikro KODU buraya dahil edilmez)
+function getItemBarcodes(item){
   const list = [];
-  if(code) list.push(String(code));
   if(item && Array.isArray(item.barcodes)){
-    for(const b of item.barcodes){ if(b && !list.includes(String(b))) list.push(String(b)); }
+    for(const b of item.barcodes){
+      const clean = String(b || '').trim();
+      if(clean && !list.includes(clean)) list.push(clean);
+    }
+  }
+  if(item && item.barcode){
+    const clean = String(item.barcode).trim();
+    if(clean && !list.includes(clean)) list.push(clean);
   }
   return list;
 }
@@ -770,6 +775,7 @@ function switchTab(tab){
 }
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
+// Adım 1: Sadece barkod üzerinden tam/varyant eşleştirme (Mikro KODU dahil edilmez)
 function findProduct(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
@@ -780,8 +786,8 @@ function findProduct(q){
 
   const entries = Object.entries(stock);
   for(const [code, item] of entries){
-    const codes = getItemBarcodes(code, item);
-    for(const bc of codes){
+    const barcodes = getItemBarcodes(item);
+    for(const bc of barcodes){
       const bcNorm = normalizeBarcode(bc);
       const bcDigits = digitsOnly(bc);
       if(
@@ -793,29 +799,51 @@ function findProduct(q){
       }
     }
   }
+
+  // Barkod değilse ürün adı araması
   const isPureCode = /^\(?\d[\d\s\-_]{5,}$/.test(raw);
   if(!isPureCode){
     const qWords = normTr(raw).split(' ').filter(Boolean);
     const hitText = entries.find(([k, v]) => {
-      const hay = normTr(getItemBarcodes(k, v).join(' ') + ' ' + (v.name || '') + ' ' + (v.desc || ''));
+      const hay = normTr(getItemBarcodes(v).join(' ') + ' ' + (v.name || '') + ' ' + (v.desc || ''));
       return qWords.every(w => hay.includes(w));
     });
-    if(hitText) return { code: hitText[0], matchedBarcode: hitText[0], ...hitText[1] };
+    if(hitText) return { code: hitText[0], matchedBarcode: getItemBarcodes(hitText[1])[0] || '', ...hitText[1] };
   }
   return null;
 }
 
+// Adım 2: Tam barkod tutmazsa sadece barkodların son 11 hanesinden tekil aday yakala
+function findProductLoose(raw){
+  const exact = findProduct(raw);
+  if(exact) return exact;
+
+  const d = digitsOnly(raw);
+  if(d.length < 12) return null;
+
+  const tail = d.slice(-11);
+  const entries = Object.entries(stock);
+  const matches = [];
+  for(const [code, item] of entries){
+    const barcodes = getItemBarcodes(item);
+    if(barcodes.some(bc => digitsOnly(bc).slice(-11) === tail)){
+      matches.push({ code, matchedBarcode: barcodes[0] || '', ...item });
+    }
+  }
+  return matches.length === 1 ? matches[0] : null;
+}
+
 $('q').oninput = () => {
   const val = $('q').value.trim();
-  const hit = findProduct(val);
+  const hit = findProductLoose(val);
   $('qHint').style.color = '';
-  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" bulunamadı.` : 'Barkod okut, ürün adı yaz veya dokun.');
+  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" barkodu bulunamadı.` : 'Barkod okut, ürün adı yaz veya dokun.');
   renderTiles(val);
 };
 $('q').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); addToCart(); } };
 
 function addToCart(preset){
-  const hit = preset || findProduct($('q').value);
+  const hit = preset || findProductLoose($('q').value);
   const mPrice = parseFloat($('mPrice').value);
   const price = Number.isFinite(mPrice) ? mPrice : (hit ? Number(hit.price ?? 0) : 0);
   const name = $('mName').value.trim() || (hit ? hit.name : $('q').value.trim()) || 'Ürün';
@@ -920,12 +948,12 @@ function renderTiles(filterQuery = ''){
   const wrap = $('quickTiles'); wrap.innerHTML = '';
   const raw = (filterQuery || ($('q') ? $('q').value : '') || '').trim();
   const words = normTr(raw).split(' ').filter(Boolean);
-  const cNoZero = stripZero(raw);
+  const dRaw = digitsOnly(raw);
   const all = Object.entries(stock);
   let list = words.length ? all.filter(([k,v]) => {
-    const codes = getItemBarcodes(k, v);
-    if(cNoZero && codes.some(bc => stripZero(bc).includes(cNoZero))) return true;
-    const hay = normTr(codes.join(' ') + ' ' + (v.name||''));
+    const barcodes = getItemBarcodes(v);
+    if(dRaw && barcodes.some(bc => digitsOnly(bc).includes(dRaw))) return true;
+    const hay = normTr(barcodes.join(' ') + ' ' + (v.name||''));
     return words.every(w => hay.includes(w));
   }) : all;
   for(const [code, item] of list.slice(0, words.length ? 24 : 12)){
@@ -951,10 +979,10 @@ $('btnComplete').onclick = async () => {
 };
 
 $('pQuery').oninput = () => {
-  const hit = findProduct($('pQuery').value);
+  const hit = findProductLoose($('pQuery').value);
   if(hit){
-    const extra = getItemBarcodes(hit.code, hit).slice(1);
-    $('pResult').innerHTML = `<div class="lbl">${hit.code}</div><div class="val">${fmt(hit.price)}</div><div class="hint">${hit.name}${hit.desc?' · '+hit.desc:''}${extra.length?' · Barkodlar: '+extra.join(', '):''}</div>`;
+    const barcodes = getItemBarcodes(hit);
+    $('pResult').innerHTML = `<div class="lbl">${hit.code}</div><div class="val">${fmt(hit.price)}</div><div class="hint">${hit.name}${hit.desc?' · '+hit.desc:''}${barcodes.length?' · Barkodlar: '+barcodes.join(', '):''}</div>`;
   } else {
     $('pResult').innerHTML = `<div class="lbl">Sonuç</div><div class="val">Bulunamadı</div><div class="hint">Stok listesinden anlık fiyat gösterir.</div>`;
   }
@@ -1011,7 +1039,6 @@ function parseStockRows(rows){
     const existing = next[key];
     const barcodeSet = new Set([
       ...(existing?.barcodes || []),
-      ...(kodu ? [kodu] : []),
       ...(barkod ? [barkod] : [])
     ]);
 
@@ -1066,13 +1093,13 @@ let stockLimit = 100;
 function renderStock(){
   const raw = ($('stockSearch')?.value || '').trim();
   const words = normTr(raw).split(' ').filter(Boolean);
-  const cNoZero = stripZero(raw);
+  const dRaw = digitsOnly(raw);
   const sortMode = $('stockSort')?.value || 'name_asc';
   const all = Object.entries(stock);
   let filtered = words.length ? all.filter(([k,v]) => {
-    const codes = getItemBarcodes(k, v);
-    if(cNoZero && codes.some(bc => stripZero(bc).includes(cNoZero))) return true;
-    const hay = normTr(codes.join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
+    const barcodes = getItemBarcodes(v);
+    if(dRaw && barcodes.some(bc => digitsOnly(bc).includes(dRaw))) return true;
+    const hay = normTr(k + ' ' + barcodes.join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
     return words.every(w => hay.includes(w));
   }) : all;
 
@@ -1091,14 +1118,14 @@ function renderStock(){
   const tb = $('stockBody'); tb.innerHTML = ''; const cards = $('stockCards'); if(cards) cards.innerHTML = '';
   for(const [code, item] of filtered.slice(0, shownCount)){
     const safeCode = code.replace(/"/g,'&quot;');
-    const extras = getItemBarcodes(code, item).slice(1);
-    const extraHtml = extras.map(b => `<span class="bc-tag">${b}</span>`).join('');
+    const barcodes = getItemBarcodes(item);
+    const bcHtml = barcodes.map(b => `<span class="bc-tag">${b}</span>`).join('');
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="nowrap"><code>${code}</code>${extraHtml?`<div>${extraHtml}</div>`:''}</td><td class="pname">${item.name}</td><td class="pprice">${fmt(item.price)}</td><td><span class="hint">${item.desc||'-'}</span></td><td><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></td>`;
+    tr.innerHTML = `<td class="nowrap"><code>${code}</code>${bcHtml?`<div>${bcHtml}</div>`:''}</td><td class="pname">${item.name}</td><td class="pprice">${fmt(item.price)}</td><td><span class="hint">${item.desc||'-'}</span></td><td><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></td>`;
     tb.appendChild(tr);
     if(cards){
       const div = document.createElement('div'); div.className = 's-card';
-      div.innerHTML = `<div class="s-card-left"><div class="s-card-name">${item.name}</div><div class="s-card-meta">Kod: <b>${code}</b>${item.desc?' · '+item.desc:''}${extraHtml?`<div>${extraHtml}</div>`:''}</div></div><div class="s-card-right"><div class="s-card-price">${fmt(item.price)}</div><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></div>`;
+      div.innerHTML = `<div class="s-card-left"><div class="s-card-name">${item.name}</div><div class="s-card-meta">Kod: <b>${code}</b>${item.desc?' · '+item.desc:''}${bcHtml?`<div>${bcHtml}</div>`:''}</div></div><div class="s-card-right"><div class="s-card-price">${fmt(item.price)}</div><button class="btn btn-ghost btn-sm" data-code="${safeCode}" onclick="delStock(this.dataset.code)">Sil</button></div>`;
       cards.appendChild(div);
     }
   }
@@ -1122,11 +1149,11 @@ function renderReports(){
   }
 }
 $('btnExportCsv').onclick = () => {
-  const out = [['TarihSaat','Sube','Kullanici','Email','Cari','Odeme','TaksitAy','Barkod','KoliBarkodlari','Urun','Adet','Birim','IndPct','Not','ToplamTL']];
+  const out = [['TarihSaat','Sube','Kullanici','Email','Cari','Odeme','TaksitAy','Kod','Barkodlar','Urun','Adet','Birim','IndPct','Not','ToplamTL']];
   for(const r of [...sales].reverse()) for(const it of (r.rows||[])){
     const stItem = stock[it.code];
-    const extra = stItem ? getItemBarcodes(it.code, stItem).slice(1).join(',') : '';
-    out.push([r.ts,r.store,r.user,r.email,r.cari,r.payType,r.months,it.code,extra,it.name,it.qty,it.price,it.pct||0,it.note||'',Number(r.total||0).toFixed(2)]);
+    const bcs = stItem ? getItemBarcodes(stItem).join(',') : '';
+    out.push([r.ts,r.store,r.user,r.email,r.cari,r.payType,r.months,it.code,bcs,it.name,it.qty,it.price,it.pct||0,it.note||'',Number(r.total||0).toFixed(2)]);
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.map(x=>x.join(';')).join('\n')],{type:'text/csv;charset=utf-8'})); a.download = 'hatko-mikro-satis.csv'; a.click();
 };
@@ -1234,7 +1261,7 @@ function handleDetectedBarcode(rawCode){
   pendingCode = '';
   pendingHits = 0;
 
-  const hit = findProduct(code) || findProduct(cleanRaw);
+  const hit = findProductLoose(cleanRaw) || findProductLoose(code);
   const price = hit ? Number(hit.price ?? 0) : 0;
   if(hit && (!Number.isFinite(price) || price <= 0)){
     lastScannedCode = code; lastScannedAt = now;
