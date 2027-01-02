@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Hatko Square POS v7.4</title>
+  <title>Hatko Square POS v7.5</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -580,7 +580,6 @@ const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
 
 function digitsOnly(s){ return String(s||'').replace(/\D/g,''); }
 
-// Sınırsız uzunluk, sadece boşluk/tire/altçizgi temizliği
 function normalizeBarcode(raw) {
   let s = String(raw || '').trim();
   const gs1 = s.match(/^\(01\)(\d{8,})/);
@@ -588,7 +587,6 @@ function normalizeBarcode(raw) {
   return s.replace(/[\s\-_]/g, '').toLowerCase();
 }
 
-// Sadece barkod listesi (Mikro KODU buraya dahil edilmez)
 function getItemBarcodes(item){
   const list = [];
   if(item && Array.isArray(item.barcodes)){
@@ -766,7 +764,6 @@ function switchTab(tab){
 }
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-// Sadece birebir tam barkod eşleşmesi (hane sınırı yok, Mikro KODU dahil edilmez, tahmin yok)
 function findProductExactBarcode(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
@@ -784,7 +781,6 @@ function findProductExactBarcode(q){
   return null;
 }
 
-// Arama kutusu / Fiyat Gör: önce birebir barkod, barkod değilse ürün adı
 function findProduct(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
@@ -974,7 +970,6 @@ function parsePriceValue(raw){
   return Number.isFinite(n) ? n : 0;
 }
 
-// Hem BARKOD.xls (Stok kodu | Stok ismi | Stok bar kodu) hem Stok ve Barkod (KODU | BARKOD | ADI | FİYAT | ...) destekler
 function parseStockRows(rows){
   const next = {};
   if(!rows || !rows.length) return next;
@@ -1235,7 +1230,6 @@ function handleDetectedBarcode(rawCode){
   pendingCode = '';
   pendingHits = 0;
 
-  // Sadece birebir barkod eşleşmesi (rakam sınırı yok)
   const hit = findProductExactBarcode(cleanRaw);
   const price = hit ? Number(hit.price ?? 0) : 0;
   if(hit && (!Number.isFinite(price) || price <= 0)){
@@ -1291,6 +1285,34 @@ $('btnCam').onclick=()=>{
     Quagga.onDetected(onQuaggaDetected); startNativeBarcodeLoop();
   });
 };
+
+const APP_VERSION = '7.4';
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+async function checkRemoteVersion() {
+  try {
+    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.version && String(data.version) !== APP_VERSION) {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      location.replace(location.pathname + '?v=' + encodeURIComponent(data.version));
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkRemoteVersion();
+});
+checkRemoteVersion();
 
 startCloudSync();
 enterApp();
