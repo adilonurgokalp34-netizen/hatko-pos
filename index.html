@@ -1550,18 +1550,52 @@ function handleDetectedBarcode(rawCode, format = '') {
   if (!code || code.length < 4) return;
 
   const now = Date.now();
-  if (code === lastScannedCode && (now - lastScannedAt) < 900) return;
+  if (code === lastScannedCode && (now - lastScannedAt) < 1200) return;
+
+  const hit = findProduct(code);
+  const price = hit ? Number(hit.price ?? hit.fiyat ?? 0) : 0;
+
+  if (hit && (!Number.isFinite(price) || price <= 0)) {
+    lastScannedCode = code;
+    lastScannedAt = now;
+    $('q').value = hit.code;
+    $('qHint').style.color = '#dc2626';
+    $('qHint').textContent = `✕ Bu ürünün fiyatı yok: ${hit.name}`;
+    return;
+  }
+
+  const name = hit ? hit.name : `Barkod ${cleanRaw}`;
+  const itemCode = hit ? hit.code : cleanRaw;
+  const desc = hit && hit.desc ? hit.desc : 'Stokta yok (barkoddan eklendi)';
 
   scanLock = true;
   lastScannedCode = code;
   lastScannedAt = now;
 
-  $('q').value = cleanRaw;
-  $('qHint').style.color = '#16a34a';
-  $('qHint').textContent = `✓ OKUNDU (${format || '?'}): ${cleanRaw}`;
   playBeep(true);
+  cart.push({
+    id: Date.now() + Math.random(),
+    code: itemCode,
+    name,
+    price: hit ? price : 0,
+    qty: 1,
+    pct: 0,
+    discIds: [],
+    note: hit ? '' : 'Stokta yoktu',
+    desc
+  });
+  persist(true);
+  renderCart();
+  renderPosDiscBar();
 
-  setTimeout(() => { scanLock = false; }, 350);
+  $('q').value = '';
+  $('qHint').style.color = '#16a34a';
+  $('qHint').textContent = hit
+    ? `✓ Eklendi: ${name} [${itemCode}]`
+    : `✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
+  renderTiles('');
+
+  setTimeout(() => { scanLock = false; }, 450);
 }
 
 function onQuaggaDetected(res) {
