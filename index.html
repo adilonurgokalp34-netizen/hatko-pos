@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Hatko Square POS v7.3</title>
+  <title>Hatko Square POS v7.4</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hatko POS" />
   <meta name="theme-color" content="#111827" />
-  <link rel="icon" type="image/png" href="icon.png?v=7.3" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.3" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.3&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
+  <link rel="icon" type="image/png" href="icon.png?v=7.4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.4" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.4&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
   <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -215,9 +215,9 @@
 <div id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="brand">
-      <div class="logo"><img src="icon.png?v=7.3" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo"><img src="icon.png?v=7.4" alt="π" onerror="this.outerHTML='π'" /></div>
       <div>
-        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.3</span></div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.4</span></div>
         <div class="hint">Canlı Bulut Senkron · Şube & Cari Terminal</div>
       </div>
     </div>
@@ -259,9 +259,9 @@
 <div id="appView" class="hide">
   <header class="topbar">
     <div class="top-left">
-      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.3" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.4" alt="π" onerror="this.outerHTML='π'" /></div>
       <div style="min-width:0">
-        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.3</span></div>
+        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.4</span></div>
         <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
           <span id="uName">-</span>
           <span id="uRoleBadge" class="badge">SATIŞ</span>
@@ -291,7 +291,7 @@
       <div class="grid2">
         <div class="card">
           <div class="row">
-            <input id="q" placeholder="Barkod, koli barkodu veya ürün adı yaz..." autocomplete="off" />
+            <input id="q" placeholder="Barkod veya ürün adı yaz..." autocomplete="off" />
             <button id="btnCam" class="btn btn-pri" style="flex:0 0 auto">Kamera</button>
           </div>
           <div id="qrReaderBox" style="margin-top:8px"></div>
@@ -369,27 +369,27 @@
 
     <section id="tab-price" class="hide">
       <div class="card" style="max-width:560px;margin:0 auto">
-        <div style="font-weight:800;margin-bottom:8px">Barkod / Koli Barkodu / Fiyat Gör</div>
-        <input id="pQuery" placeholder="Barkod, koli barkodu veya ürün adı yaz..." autocomplete="off" />
+        <div style="font-weight:800;margin-bottom:8px">Barkod / Fiyat Gör</div>
+        <input id="pQuery" placeholder="Barkod veya ürün adı yaz..." autocomplete="off" />
         <div id="pResult" class="kbox" style="margin-top:12px">
           <div class="lbl">Sonuç</div>
           <div class="val">Ürün arayın</div>
-          <div class="hint">Stok listesinden anlık fiyat gösterir.</div>
+          <div class="hint">Sadece birebir barkoddan veya ürün adından anlık fiyat gösterir.</div>
         </div>
       </div>
     </section>
 
     <section id="tab-stock" class="hide">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:6px">Excel Dosyası Yükle (.xlsx / .xls) veya Yapıştır (10.000+ Ürün Destekli)</div>
+        <div style="font-weight:800;margin-bottom:6px">Excel Dosyası Yükle (.xlsx / .xls) veya Yapıştır (Sınırsız Barkod Hanesi)</div>
         <div class="hint" style="margin-bottom:8px">
-          Dizilim: <code>KODU</code> · <code>BARKOD</code> · <code>ADI</code> · <code>FİYAT</code> · <code>DVZ</code> · <code>MİKTAR</code> · <code>TURHAL</code> · <code>TOKAT</code> (sayfa: <code>Stok ve Barkod</code>).
+          Hem <code>Stok ve Barkod</code> (KODU, BARKOD, ADI, FİYAT...) hem de <code>BARKOD.xls</code> (Stok kodu, Stok ismi, Stok bar kodu...) düzenini otomatik tanır; barkod hane sınırı yoktur.
         </div>
         <textarea id="pasteStock" rows="5" placeholder="0609&#9;0609&#9;NİLFİSK HEPA FİLİTRE&#9;950&#9;Türk Lirası&#9;2&#9;1&#9;1"></textarea>
         <div class="row" style="margin-top:8px">
           <button id="btnPasteStock" class="btn btn-pri">Listeyi Yükle</button>
           <label class="btn btn-ok" style="cursor:pointer">
-            <input id="xlsxStock" type="file" accept=".xlsx,.xls" class="hide" />Excel Dosyası Seç (.xlsx)
+            <input id="xlsxStock" type="file" accept=".xlsx,.xls" class="hide" />Excel Dosyası Seç (.xlsx / .xls)
           </label>
           <button id="btnClearStock" class="btn btn-err" style="flex:0 0 auto">Stoku Sıfırla</button>
         </div>
@@ -407,7 +407,7 @@
               <option value="price_asc">Fiyata Göre (Artan)</option>
               <option value="price_desc">Fiyata Göre (Azalan)</option>
             </select>
-            <input id="stockSearch" placeholder="Barkod / koli barkodu / ürün ara..." style="padding:8px 10px" />
+            <input id="stockSearch" placeholder="Barkod veya ürün ara..." style="padding:8px 10px" />
           </div>
         </div>
 
@@ -580,21 +580,12 @@ const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
 
 function digitsOnly(s){ return String(s||'').replace(/\D/g,''); }
 
+// Sınırsız uzunluk, sadece boşluk/tire/altçizgi temizliği
 function normalizeBarcode(raw) {
   let s = String(raw || '').trim();
-  const gs1 = s.match(/^\(01\)(\d{8,14})/);
+  const gs1 = s.match(/^\(01\)(\d{8,})/);
   if (gs1) s = gs1[1];
   return s.replace(/[\s\-_]/g, '').toLowerCase();
-}
-function barcodeVariants(raw) {
-  const base = normalizeBarcode(raw);
-  if (!base) return [];
-  const set = new Set([base]);
-  const noZero = base.replace(/^0+/, '');
-  if (noZero) set.add(noZero);
-  if (/^\d{12}$/.test(base)) set.add('0' + base);
-  if (/^0\d{12}$/.test(base)) set.add(base.slice(1));
-  return [...set];
 }
 
 // Sadece barkod listesi (Mikro KODU buraya dahil edilmez)
@@ -625,7 +616,7 @@ function setSyncUI(ok, txt){
   const b = $('syncBadge');
   if(b){ b.textContent = ok ? '● Bulut Canlı' : '● Çevrimdışı'; b.className = 'badge sync' + (ok ? '' : ' off'); }
   const ac = $('authCloudStatus');
-  if(ac){ ac.textContent = txt || (ok ? '✓ Firebase Bulut bağlı (10.000+ ürün destekli)' : 'Çevrimdışı mod'); ac.style.color = ok ? '#16a34a' : '#dc2626'; }
+  if(ac){ ac.textContent = txt || (ok ? '✓ Firebase Bulut bağlı (sınırsız barkod destekli)' : 'Çevrimdışı mod'); ac.style.color = ok ? '#16a34a' : '#dc2626'; }
 }
 
 function saveLocalOnly(){
@@ -775,36 +766,35 @@ function switchTab(tab){
 }
 document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-// Adım 1: Sadece barkod üzerinden tam/varyant eşleştirme (Mikro KODU dahil edilmez)
-function findProduct(q){
+// Sadece birebir tam barkod eşleşmesi (hane sınırı yok, Mikro KODU dahil edilmez, tahmin yok)
+function findProductExactBarcode(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
   const rawNorm = normalizeBarcode(raw);
-  const rawDigits = digitsOnly(raw);
-  const variants = new Set(barcodeVariants(raw));
-  if(rawDigits) variants.add(rawDigits);
+  if(!rawNorm) return null;
 
-  const entries = Object.entries(stock);
-  for(const [code, item] of entries){
+  for(const [code, item] of Object.entries(stock)){
     const barcodes = getItemBarcodes(item);
     for(const bc of barcodes){
-      const bcNorm = normalizeBarcode(bc);
-      const bcDigits = digitsOnly(bc);
-      if(
-        (rawNorm && bcNorm === rawNorm) ||
-        (rawDigits && bcDigits && bcDigits === rawDigits) ||
-        barcodeVariants(bc).some(v => variants.has(v))
-      ){
+      if(normalizeBarcode(bc) === rawNorm){
         return { code, matchedBarcode: bc, ...item };
       }
     }
   }
+  return null;
+}
 
-  // Barkod değilse ürün adı araması
-  const isPureCode = /^\(?\d[\d\s\-_]{5,}$/.test(raw);
-  if(!isPureCode){
+// Arama kutusu / Fiyat Gör: önce birebir barkod, barkod değilse ürün adı
+function findProduct(q){
+  const raw = String(q || '').trim();
+  if(!raw) return null;
+  const exact = findProductExactBarcode(raw);
+  if(exact) return exact;
+
+  const isPureDigits = /^\d+$/.test(raw.replace(/[\s\-_]/g, ''));
+  if(!isPureDigits){
     const qWords = normTr(raw).split(' ').filter(Boolean);
-    const hitText = entries.find(([k, v]) => {
+    const hitText = Object.entries(stock).find(([k, v]) => {
       const hay = normTr(getItemBarcodes(v).join(' ') + ' ' + (v.name || '') + ' ' + (v.desc || ''));
       return qWords.every(w => hay.includes(w));
     });
@@ -813,37 +803,17 @@ function findProduct(q){
   return null;
 }
 
-// Adım 2: Tam barkod tutmazsa sadece barkodların son 11 hanesinden tekil aday yakala
-function findProductLoose(raw){
-  const exact = findProduct(raw);
-  if(exact) return exact;
-
-  const d = digitsOnly(raw);
-  if(d.length < 12) return null;
-
-  const tail = d.slice(-11);
-  const entries = Object.entries(stock);
-  const matches = [];
-  for(const [code, item] of entries){
-    const barcodes = getItemBarcodes(item);
-    if(barcodes.some(bc => digitsOnly(bc).slice(-11) === tail)){
-      matches.push({ code, matchedBarcode: barcodes[0] || '', ...item });
-    }
-  }
-  return matches.length === 1 ? matches[0] : null;
-}
-
 $('q').oninput = () => {
   const val = $('q').value.trim();
-  const hit = findProductLoose(val);
+  const hit = findProduct(val);
   $('qHint').style.color = '';
-  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" barkodu bulunamadı.` : 'Barkod okut, ürün adı yaz veya dokun.');
+  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" birebir barkodda bulunamadı.` : 'Barkod okut, ürün adı yaz veya dokun.');
   renderTiles(val);
 };
 $('q').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); addToCart(); } };
 
 function addToCart(preset){
-  const hit = preset || findProductLoose($('q').value);
+  const hit = preset || findProduct($('q').value);
   const mPrice = parseFloat($('mPrice').value);
   const price = Number.isFinite(mPrice) ? mPrice : (hit ? Number(hit.price ?? 0) : 0);
   const name = $('mName').value.trim() || (hit ? hit.name : $('q').value.trim()) || 'Ürün';
@@ -948,11 +918,11 @@ function renderTiles(filterQuery = ''){
   const wrap = $('quickTiles'); wrap.innerHTML = '';
   const raw = (filterQuery || ($('q') ? $('q').value : '') || '').trim();
   const words = normTr(raw).split(' ').filter(Boolean);
-  const dRaw = digitsOnly(raw);
+  const qNorm = normalizeBarcode(raw);
   const all = Object.entries(stock);
   let list = words.length ? all.filter(([k,v]) => {
     const barcodes = getItemBarcodes(v);
-    if(dRaw && barcodes.some(bc => digitsOnly(bc).includes(dRaw))) return true;
+    if(qNorm && barcodes.some(bc => normalizeBarcode(bc).includes(qNorm))) return true;
     const hay = normTr(barcodes.join(' ') + ' ' + (v.name||''));
     return words.every(w => hay.includes(w));
   }) : all;
@@ -979,12 +949,12 @@ $('btnComplete').onclick = async () => {
 };
 
 $('pQuery').oninput = () => {
-  const hit = findProductLoose($('pQuery').value);
+  const hit = findProduct($('pQuery').value);
   if(hit){
     const barcodes = getItemBarcodes(hit);
     $('pResult').innerHTML = `<div class="lbl">${hit.code}</div><div class="val">${fmt(hit.price)}</div><div class="hint">${hit.name}${hit.desc?' · '+hit.desc:''}${barcodes.length?' · Barkodlar: '+barcodes.join(', '):''}</div>`;
   } else {
-    $('pResult').innerHTML = `<div class="lbl">Sonuç</div><div class="val">Bulunamadı</div><div class="hint">Stok listesinden anlık fiyat gösterir.</div>`;
+    $('pResult').innerHTML = `<div class="lbl">Sonuç</div><div class="val">Bulunamadı</div><div class="hint">Sadece birebir barkoddan veya ürün adından arar.</div>`;
   }
 };
 
@@ -1004,23 +974,25 @@ function parsePriceValue(raw){
   return Number.isFinite(n) ? n : 0;
 }
 
+// Hem BARKOD.xls (Stok kodu | Stok ismi | Stok bar kodu) hem Stok ve Barkod (KODU | BARKOD | ADI | FİYAT | ...) destekler
 function parseStockRows(rows){
   const next = {};
   if(!rows || !rows.length) return next;
   const firstNorms = (rows[0] || []).map(p => normTr(String(p ?? '').trim()));
-  const hasHeader = firstNorms.some(h => /^(kodu|barkod|adi|fiyat|dvz|miktar|turhal|tokat)/.test(h));
+  const hasHeader = firstNorms.some(h => /(kodu|barkod|bar kodu|isim|ismi|adi|fiyat|dvz|miktar|turhal|tokat)/.test(h));
   const startIdx = hasHeader ? 1 : 0;
 
   let idxCode = 0, idxBarcode = 1, idxName = 2, idxPrice = 3, idxQty = 5, idxTurhal = 6, idxTokat = 7;
   if(hasHeader){
     const f = re => firstNorms.findIndex(h => re.test(h));
-    if(f(/^kodu$/) >= 0) idxCode = f(/^kodu$/);
-    if(f(/^barkod$/) >= 0) idxBarcode = f(/^barkod$/);
-    if(f(/^adi$/) >= 0) idxName = f(/^adi$/);
-    if(f(/^fiyat$/) >= 0) idxPrice = f(/^fiyat$/);
-    if(f(/^miktar$/) >= 0) idxQty = f(/^miktar$/);
-    if(f(/^turhal$/) >= 0) idxTurhal = f(/^turhal$/);
-    if(f(/^tokat$/) >= 0) idxTokat = f(/^tokat$/);
+    if(f(/^(stok kodu|kodu)$/) >= 0) idxCode = f(/^(stok kodu|kodu)$/);
+    if(f(/^(stok bar kodu|barkod)$/) >= 0) idxBarcode = f(/^(stok bar kodu|barkod)$/);
+    if(f(/^(stok ismi|adi|urun adi)$/) >= 0) idxName = f(/^(stok ismi|adi|urun adi)$/);
+    if(f(/^(fiyat)$/) >= 0) idxPrice = f(/^(fiyat)$/);
+    else idxPrice = -1;
+    idxQty = f(/^(miktar)$/);
+    idxTurhal = f(/^(turhal)$/);
+    idxTokat = f(/^(tokat)$/);
   }
 
   for(let i = startIdx; i < rows.length; i++){
@@ -1028,10 +1000,10 @@ function parseStockRows(rows){
     const kodu = String(r[idxCode] ?? '').trim();
     const barkod = String(r[idxBarcode] ?? '').trim();
     const adi = String(r[idxName] ?? '').trim();
-    const fiyat = parsePriceValue(r[idxPrice]);
-    const turhal = String(r[idxTurhal] ?? '0').trim();
-    const tokat = String(r[idxTokat] ?? '0').trim();
-    const miktar = String(r[idxQty] ?? '').trim();
+    const fiyat = idxPrice >= 0 ? parsePriceValue(r[idxPrice]) : 0;
+    const turhal = idxTurhal >= 0 ? String(r[idxTurhal] ?? '0').trim() : '';
+    const tokat = idxTokat >= 0 ? String(r[idxTokat] ?? '0').trim() : '';
+    const miktar = idxQty >= 0 ? String(r[idxQty] ?? '').trim() : '';
 
     const key = kodu || barkod;
     if(!key) continue;
@@ -1075,7 +1047,9 @@ $('xlsxStock').onchange = async e => {
   try {
     const buf = await f.arrayBuffer();
     const wb = XLSX.read(buf, { type: 'array' });
-    const sheetName = wb.SheetNames.includes('Stok ve Barkod') ? 'Stok ve Barkod' : wb.SheetNames[0];
+    const sheetName = wb.SheetNames.includes('Stok ve Barkod')
+      ? 'Stok ve Barkod'
+      : (wb.SheetNames.includes('BARKOD') ? 'BARKOD' : wb.SheetNames[0]);
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false, defval: '' });
     const parsed = parseStockRows(rows);
     if(!Object.keys(parsed).length) return alert('Excel içinde ürün bulunamadı.');
@@ -1093,12 +1067,12 @@ let stockLimit = 100;
 function renderStock(){
   const raw = ($('stockSearch')?.value || '').trim();
   const words = normTr(raw).split(' ').filter(Boolean);
-  const dRaw = digitsOnly(raw);
+  const qNorm = normalizeBarcode(raw);
   const sortMode = $('stockSort')?.value || 'name_asc';
   const all = Object.entries(stock);
   let filtered = words.length ? all.filter(([k,v]) => {
     const barcodes = getItemBarcodes(v);
-    if(dRaw && barcodes.some(bc => digitsOnly(bc).includes(dRaw))) return true;
+    if(qNorm && barcodes.some(bc => normalizeBarcode(bc).includes(qNorm))) return true;
     const hay = normTr(k + ' ' + barcodes.join(' ') + ' ' + (v.name||'') + ' ' + (v.desc||''));
     return words.every(w => hay.includes(w));
   }) : all;
@@ -1248,7 +1222,7 @@ function handleDetectedBarcode(rawCode){
   const cleanRaw = String(rawCode||'').trim();
   const code = normalizeBarcode(cleanRaw);
   const digits = digitsOnly(cleanRaw);
-  if(!code || code.length < 4) return;
+  if(!code) return;
   const now = Date.now();
   if(code === lastScannedCode && (now - lastScannedAt) < 350) return;
 
@@ -1261,7 +1235,8 @@ function handleDetectedBarcode(rawCode){
   pendingCode = '';
   pendingHits = 0;
 
-  const hit = findProductLoose(cleanRaw) || findProductLoose(code);
+  // Sadece birebir barkod eşleşmesi (rakam sınırı yok)
+  const hit = findProductExactBarcode(cleanRaw);
   const price = hit ? Number(hit.price ?? 0) : 0;
   if(hit && (!Number.isFinite(price) || price <= 0)){
     lastScannedCode = code; lastScannedAt = now;
