@@ -141,17 +141,6 @@
       .stock-cards { display:block; }
     }
 
-    .tile-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:8px; margin-top:10px; }
-    @media(max-width:400px){ .tile-grid { grid-template-columns:1fr 1fr; } }
-    .tile {
-      background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:10px;
-      cursor:pointer; text-align:left; transition:.12s; min-width:0;
-    }
-    .tile:hover, .tile:active { border-color:var(--pri); background:#eff6ff; transform:scale(0.98); }
-    .tile b { display:block; font-size:12px; line-height:1.3; margin-bottom:3px; color:var(--txt); word-break:break-word; }
-    .tile .tcode { font-size:11px; color:var(--mut); margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .tile span { font-size:13px; color:var(--pri); font-weight:800; }
-
     .disc-bar { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
     .disc-pill {
       border:1px solid var(--line); background:#f8fafc; color:var(--txt);
@@ -335,7 +324,7 @@
             <button id="btnCam" class="btn btn-pri" style="flex:0 0 auto">Kamera</button>
           </div>
           <div id="qrReaderBox" style="margin-top:8px"></div>
-          <div id="qHint" class="hint" style="margin-top:6px">Barkod okut, ürün adı yaz veya aşağıdan dokunarak seç.</div>
+          <div id="qHint" class="hint" style="margin-top:6px">Barkod okut veya ürün adı yaz.</div>
 
           <div class="row" style="margin-top:10px">
             <input id="mName" placeholder="Ürün adı (manuel)" />
@@ -351,7 +340,14 @@
             <div id="posDiscBar" class="disc-bar"></div>
           </div>
 
-          <div id="quickTiles" class="tile-grid"></div>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line)">
+            <div class="hint" style="font-weight:700;margin-bottom:6px">Tutar İskontosu (₺ — Sepet Toplamından Düşer):</div>
+            <div class="row">
+              <input id="tlDiscInput" type="number" step="0.01" min="0" placeholder="Örn. 150" />
+              <button id="btnApplyTlDisc" class="btn btn-pri" style="flex:0 0 auto">Uygula</button>
+              <button id="btnClearTlDisc" class="btn btn-ghost" style="flex:0 0 auto">Sıfırla</button>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -617,6 +613,7 @@ try {
 
 const K_USERS = 'hatko_sq_users_v2', K_SESS = 'hatko_sq_sess_v2', K_LAST = 'hatko_sq_last_email_v2';
 const K_STOCK = 'hatko_sq_stock_v2', K_CART = 'hatko_sq_cart_v2', K_SALES = 'hatko_sq_sales_v2', K_DISCS = 'hatko_sq_discs_v2';
+const K_TL_DISC = 'hatko_sq_tl_disc_v1';
 
 const DEFAULT_DISCS = [
   { id:'d1', name:'Çeyiz', pct:10 },
@@ -690,6 +687,7 @@ function safeJson(key, fallback){
 
 let users = safeJson(K_USERS, []), stock = safeJson(K_STOCK, {}), cart = safeJson(K_CART, []);
 let sales = safeJson(K_SALES, []), discs = safeJson(K_DISCS, DEFAULT_DISCS), session = safeJson(K_SESS, null);
+let tlDisc = parseFloat(localStorage.getItem(K_TL_DISC) || '0') || 0;
 let authMode = 'login', editingId = null, suppressPush = false, lastStockVersion = 0;
 
 function setSyncUI(ok, txt){
@@ -749,7 +747,7 @@ async function pullStockChunks(){
     if(snap.empty) return;
     const merged = {};
     snap.forEach(d => { const data = d.data(); if(data && data.items) Object.assign(merged, data.items); });
-    stock = merged; saveLocalOnly(); renderTiles();
+    stock = merged; saveLocalOnly();
     if(!$('tab-stock').classList.contains('hide')) renderStock();
   } catch(e){}
 }
@@ -829,9 +827,10 @@ function enterApp(){
   }
   $('authView').classList.add('hide'); $('appView').classList.remove('hide');
   $('activeStore').value = session.store || 'Hatko Merkez';
+  if($('tlDiscInput')) $('tlDiscInput').value = tlDisc > 0 ? String(tlDisc) : '';
   updateHeaderRole();
   if(!$('firstDate').value){ const d = new Date(); d.setMonth(d.getMonth()+1); $('firstDate').value = d.toISOString().slice(0,10); }
-  switchTab('pos'); renderTiles(); renderPosDiscBar(); renderCart();
+  switchTab('pos'); renderPosDiscBar(); renderCart();
 }
 
 $('btnLogout').onclick = () => { if(confirm('Çıkış yapılsın mı?')){ stopQuagga(); session = null; persist(true); enterApp(); } };
@@ -899,8 +898,7 @@ $('q').oninput = () => {
   const val = $('q').value.trim();
   const hit = findProduct(val);
   $('qHint').style.color = '';
-  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" birebir barkodda bulunamadı.` : 'Barkod okut, ürün adı yaz veya dokun.');
-  renderTiles(val);
+  $('qHint').textContent = hit ? `Bulundu: ${hit.name} (${fmt(hit.price)})` : (val ? `"${val}" birebir barkodda bulunamadı.` : 'Barkod okut veya ürün adı yaz.');
 };
 $('q').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); addToCart(); } };
 
@@ -916,10 +914,29 @@ function addToCart(preset){
   if(!Number.isFinite(price) || price <= 0){ alert('Fiyatı 0 TL olan ürün sepete eklenemez.'); return; }
   cart.push({ id:Date.now()+Math.random(), code, name, price, qty, pct:0, discIds:[], note:'', desc });
   persist(true); renderCart(); renderPosDiscBar();
-  $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1'; renderTiles('');
+  $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
 }
 $('btnAdd').onclick = () => addToCart();
-$('btnClearCart').onclick = () => { cart = []; persist(true); renderCart(); renderPosDiscBar(); };
+$('btnClearCart').onclick = () => {
+  cart = [];
+  tlDisc = 0;
+  if($('tlDiscInput')) $('tlDiscInput').value = '';
+  localStorage.setItem(K_TL_DISC, '0');
+  persist(true); renderCart(); renderPosDiscBar();
+};
+
+$('btnApplyTlDisc').onclick = () => {
+  const v = parseFloat($('tlDiscInput').value);
+  tlDisc = (Number.isFinite(v) && v > 0) ? v : 0;
+  localStorage.setItem(K_TL_DISC, String(tlDisc));
+  renderCart();
+};
+$('btnClearTlDisc').onclick = () => {
+  tlDisc = 0;
+  $('tlDiscInput').value = '';
+  localStorage.setItem(K_TL_DISC, '0');
+  renderCart();
+};
 
 function toggleGlobalDiscount(did){
   if(!cart.length) return alert('Önce sepete ürün ekle.');
@@ -952,7 +969,10 @@ function calcTotals(){
     const gross = it.price * it.qty, d = gross * ((it.pct||0)/100), net = Math.max(0, gross - d);
     disc += d; netInc += mode === 'inc' ? net : net * (1 + rate);
   }
-  return { disc, netInc };
+  const appliedTl = Math.min(netInc, Math.max(0, Number(tlDisc) || 0));
+  disc += appliedTl;
+  netInc = Math.max(0, netInc - appliedTl);
+  return { disc, netInc, appliedTl };
 }
 function buildInstallments(total){
   const type = $('payType').value, n = type !== 'cari' ? 1 : Math.max(1, parseInt($('months').value,10)||1);
@@ -1031,6 +1051,7 @@ function buildReceiptText(s){
     if(it.note) lines.push(`  Not: ${it.note}`);
   }
   lines.push('--------------------------------');
+  if(s.tlDisc && Number(s.tlDisc) > 0) lines.push(`TL ISKONTO: -${fmt(s.tlDisc)}`);
   lines.push(`TOPLAM : ${fmt(s.total)}`);
   if(s.payType==='cari' && Array.isArray(s.plan) && s.plan.length > 1){
     lines.push('--------------------------------');
@@ -1054,36 +1075,22 @@ $('rCopy').onclick = async () => {
   catch(e){ alert('Kopyalanamadı, metni seçip kopyalayabilirsin.'); }
 };
 
-function renderTiles(filterQuery = ''){
-  const wrap = $('quickTiles'); wrap.innerHTML = '';
-  const raw = (filterQuery || ($('q') ? $('q').value : '') || '').trim();
-  const words = normTr(raw).split(' ').filter(Boolean);
-  const qNorm = normalizeBarcode(raw);
-  const all = Object.entries(stock);
-  let list = words.length ? all.filter(([k,v]) => {
-    const barcodes = getItemBarcodes(v);
-    if(qNorm && barcodes.some(bc => normalizeBarcode(bc).includes(qNorm))) return true;
-    const hay = normTr(barcodes.join(' ') + ' ' + (v.name||''));
-    return words.every(w => hay.includes(w));
-  }) : all;
-  for(const [code, item] of list.slice(0, words.length ? 24 : 12)){
-    const btn = document.createElement('button'); btn.className = 'tile';
-    btn.innerHTML = `<b>${item.name}</b><div class="tcode">${code}</div><span>${fmt(item.price)}</span>`;
-    btn.onclick = () => addToCart({ code, ...item });
-    wrap.appendChild(btn);
-  }
-}
+function renderTiles(){}
 
 $('btnComplete').onclick = async () => {
   if(!cart.length) return alert('Sepet boş.');
-  const { netInc } = calcTotals(); const plan = buildInstallments(netInc); const now = new Date();
+  const { netInc, appliedTl } = calcTotals(); const plan = buildInstallments(netInc); const now = new Date();
   const saleObj = {
     createdAt: Date.now(),
     ts: now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),
     date: now.toISOString().slice(0,10), store: $('activeStore').value, user: session.name, email: session.email,
-    cari: $('cariName').value.trim() || '-', payType: $('payType').value, months: plan.length, plan, total: netInc, rows: [...cart]
+    cari: $('cariName').value.trim() || '-', payType: $('payType').value, months: plan.length, plan, total: netInc, tlDisc: appliedTl, rows: [...cart]
   };
-  cart = []; saveLocalOnly(); renderCart(); renderPosDiscBar();
+  cart = [];
+  tlDisc = 0;
+  if($('tlDiscInput')) $('tlDiscInput').value = '';
+  localStorage.setItem(K_TL_DISC, '0');
+  saveLocalOnly(); renderCart(); renderPosDiscBar();
   if(salesCol){ try { await salesCol.add(saleObj); } catch(e){ sales.unshift(saleObj); saveLocalOnly(); } }
   else { sales.unshift(saleObj); saveLocalOnly(); }
   openReceiptModal(saleObj);
@@ -1179,7 +1186,7 @@ function parseStock(txt){
 $('btnPasteStock').onclick = async () => {
   const parsed = parseStock($('pasteStock').value);
   if(!Object.keys(parsed).length) return alert('Yüklenecek satır bulunamadı.');
-  stock = { ...stock, ...parsed }; saveLocalOnly(); renderStock(); renderTiles(); await pushStockChunks();
+  stock = { ...stock, ...parsed }; saveLocalOnly(); renderStock(); await pushStockChunks();
 };
 
 $('xlsxStock').onchange = async e => {
@@ -1195,13 +1202,13 @@ $('xlsxStock').onchange = async e => {
     const parsed = parseStockRows(rows);
     if(!Object.keys(parsed).length) return alert('Excel içinde ürün bulunamadı.');
     stock = { ...stock, ...parsed };
-    saveLocalOnly(); renderStock(); renderTiles(); await pushStockChunks();
+    saveLocalOnly(); renderStock(); await pushStockChunks();
   } catch(err){ alert('Excel okunamadı: ' + err.message); }
   e.target.value = '';
 };
 
 $('btnClearStock').onclick = async () => {
-  if(confirm('Tüm stok silinsin mi?')){ stock = {}; saveLocalOnly(); renderStock(); renderTiles(); await pushStockChunks(); }
+  if(confirm('Tüm stok silinsin mi?')){ stock = {}; saveLocalOnly(); renderStock(); await pushStockChunks(); }
 };
 
 let stockLimit = 100;
@@ -1251,7 +1258,7 @@ function renderStock(){
 $('stockSearch').oninput = () => { stockLimit = 100; renderStock(); };
 $('stockSort').onchange = () => { stockLimit = 100; renderStock(); };
 $('btnStockMore').onclick = () => { stockLimit += 100; renderStock(); };
-window.delStock = async c => { delete stock[c]; saveLocalOnly(); renderStock(); renderTiles(); await pushStockChunks(); };
+window.delStock = async c => { delete stock[c]; saveLocalOnly(); renderStock(); await pushStockChunks(); };
 
 function renderReports(){
   const sum = sales.reduce((a,b)=>a+(Number(b.total)||0),0);
@@ -1329,7 +1336,7 @@ $('restoreFile').onchange = async e => {
       await salesCol.add({ ...s, createdAt: s.createdAt || Date.now() });
     }
   }
-  renderUsers(); renderDiscs(); renderPosDiscBar(); renderStock(); renderTiles(); renderReports();
+  renderUsers(); renderDiscs(); renderPosDiscBar(); renderStock(); renderReports();
 };
 
 let quaggaRunning=false, nativeScanTimer=null, nativeDetector=null, lastScannedCode='', lastScannedAt=0, scanLock=false, sharedAudioCtx=null;
@@ -1426,7 +1433,6 @@ function handleDetectedBarcode(rawCode){
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
   $('qHint').style.color='#16a34a';
   $('qHint').textContent = isInStock ? `✓ Eklendi: ${hit.name}` : `✓ Eklendi (${fmt(price)}): ${cleanRaw}`;
-  renderTiles('');
   setTimeout(()=>{ scanLock = false; }, SCAN_LOCK_MS);
 }
 function onQuaggaDetected(res){ const c=res?.codeResult?.code; if(c) handleDetectedBarcode(c); }
