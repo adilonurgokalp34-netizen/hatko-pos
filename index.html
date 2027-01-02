@@ -246,6 +246,7 @@
       font-size:12px; line-height:1.4; padding:12px; border-radius:8px;
       white-space:pre-wrap; width:100%; max-width:300px; margin:0 auto; border:1px dashed #999;
     }
+    @page { size: 58mm auto; margin: 0; }
     @media print {
       body > *:not(#receiptModal) { display:none !important; }
       #receiptModal { position:static !important; background:#fff !important; color:#000 !important; }
@@ -651,6 +652,13 @@ function requireAdmin(){
   return true;
 }
 
+function focusBarcodeInput(){
+  if(quaggaRunning) return;
+  const el = $('q');
+  if(!el || $('tab-pos').classList.contains('hide')) return;
+  requestAnimationFrame(() => { try { el.focus({ preventScroll:true }); } catch(e){} });
+}
+
 function parseBranchBadges(desc) {
   const s = String(desc || '');
   const tMatch = s.match(/Turhal:\s*(-?\d+)/i);
@@ -942,6 +950,7 @@ function addToCart(preset, forceQty = null){
   cart.push({ id:Date.now()+Math.random(), code, name, price, qty, pct:0, discIds:[], note: qty < 0 ? 'İade' : '', desc });
   persist(true); renderCart(); renderPosDiscBar();
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
+  focusBarcodeInput();
 }
 $('btnAdd').onclick = () => addToCart();
 $('btnReturnOne').onclick = () => addToCart(null, -1);
@@ -951,6 +960,7 @@ $('btnClearCart').onclick = () => {
   if($('tlDiscInput')) $('tlDiscInput').value = '';
   localStorage.setItem(K_TL_DISC, '0');
   persist(true); renderCart(); renderPosDiscBar();
+  focusBarcodeInput();
 };
 
 $('btnApplyTlDisc').onclick = () => {
@@ -996,7 +1006,8 @@ function calcTotals(){
     const gross = it.price * it.qty, d = gross * ((it.pct||0)/100), net = gross - d;
     disc += d; netInc += net;
   }
-  const appliedTl = Math.min(Math.max(0, netInc), Math.max(0, Number(tlDisc) || 0));
+  const rawTl = Math.max(0, Number(tlDisc) || 0);
+  const appliedTl = netInc > 0 ? Math.min(netInc, rawTl) : 0;
   disc += appliedTl;
   netInc = netInc - appliedTl;
   return { disc, netInc, appliedTl };
