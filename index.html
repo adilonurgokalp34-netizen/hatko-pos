@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Hatko Square POS v7.6</title>
+  <title>Hatko Square POS v7.7</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hatko POS" />
   <meta name="theme-color" content="#0b1120" />
-  <link rel="icon" type="image/png" href="icon.png?v=7.6" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.6" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#0b1120&quot;,&quot;theme_color&quot;:&quot;#0b1120&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.6&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
+  <link rel="icon" type="image/png" href="icon.png?v=7.7" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.7" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#0b1120&quot;,&quot;theme_color&quot;:&quot;#0b1120&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.7&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
   <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -85,6 +85,7 @@
     .badge.admin { background:#14532d; color:#86efac; }
     .badge.sync { background:#14532d; color:#86efac; }
     .badge.sync.off { background:#7f1d1d; color:#fecaca; }
+    .badge.sync.pend { background:#78350f; color:#fde68a; }
     .top-right { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
     .top-right select { background:#1f2937; color:#fff; border-color:#374151; padding:6px 8px; width:auto; font-size:12px; min-height:34px; }
     .top-right .btn { padding:6px 10px; font-size:12px; min-height:34px; }
@@ -260,10 +261,10 @@
 <div id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="brand">
-      <div class="logo"><img src="icon.png?v=7.6" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo"><img src="icon.png?v=7.7" alt="π" onerror="this.outerHTML='π'" /></div>
       <div>
-        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.6</span></div>
-        <div class="hint">Canlı Bulut Senkron · Şube & Cari Terminal</div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.7</span></div>
+        <div class="hint">Canlı Bulut Senkron · Şube & Kuyruklu Terminal</div>
       </div>
     </div>
 
@@ -305,9 +306,9 @@
   <div id="ptrBar" class="ptr-bar">Yenilemek için çek...</div>
   <header class="topbar">
     <div class="top-left">
-      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.6" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.7" alt="π" onerror="this.outerHTML='π'" /></div>
       <div style="min-width:0">
-        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.6</span></div>
+        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.7</span></div>
         <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
           <span id="uName">-</span>
           <span id="uRoleBadge" class="badge">SATIŞ</span>
@@ -611,7 +612,7 @@ try {
 
 const K_USERS = 'hatko_sq_users_v2', K_SESS = 'hatko_sq_sess_v2', K_LAST = 'hatko_sq_last_email_v2';
 const K_STOCK = 'hatko_sq_stock_v2', K_CART = 'hatko_sq_cart_v2', K_SALES = 'hatko_sq_sales_v2', K_DISCS = 'hatko_sq_discs_v2';
-const K_TL_DISC = 'hatko_sq_tl_disc_v1';
+const K_TL_DISC = 'hatko_sq_tl_disc_v1', K_PEND_STOCK = 'hatko_sq_pending_stock_v1';
 
 const DEFAULT_DISCS = [
   { id:'d1', name:'Çeyiz', pct:10 },
@@ -629,6 +630,12 @@ const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
   .replace(/\s+/g,' ').trim();
 
 function digitsOnly(s){ return String(s||'').replace(/\D/g,''); }
+
+function normalizeStoreName(raw){
+  const s = normTr(raw || '');
+  if(s.includes('tokat') || s.includes('sube 2')) return 'Hatko Tokat';
+  return 'Hatko Turhal';
+}
 
 function normalizeBarcode(raw) {
   let s = String(raw || '').trim();
@@ -679,7 +686,7 @@ function parseBranchBadges(desc) {
 
 function adjustBranchDesc(desc, storeName, deltaQty){
   let s = String(desc || '');
-  const branch = /tokat/i.test(storeName || '') ? 'Tokat' : 'Turhal';
+  const branch = /tokat/i.test(normalizeStoreName(storeName)) ? 'Tokat' : 'Turhal';
   const re = new RegExp(`(${branch}:\\s*)(-?\\d+)`, 'i');
   if(re.test(s)){
     s = s.replace(re, (_, p, n) => p + String(parseInt(n, 10) + deltaQty));
@@ -712,11 +719,22 @@ function safeJson(key, fallback){
 let users = safeJson(K_USERS, []), stock = safeJson(K_STOCK, {}), cart = safeJson(K_CART, []);
 let sales = safeJson(K_SALES, []), discs = safeJson(K_DISCS, DEFAULT_DISCS), session = safeJson(K_SESS, null);
 let tlDisc = parseFloat(localStorage.getItem(K_TL_DISC) || '0') || 0;
-let authMode = 'login', editingId = null, suppressPush = false, lastStockVersion = 0, stockUploadLock = false;
+let pendingStockSync = localStorage.getItem(K_PEND_STOCK) === '1';
+let authMode = 'login', editingId = null, suppressPush = false, lastStockVersion = 0;
+let stockWriteQueue = Promise.resolve();
 
-function setSyncUI(ok, txt){
+function setPendingStockFlag(v){
+  pendingStockSync = !!v;
+  try { localStorage.setItem(K_PEND_STOCK, pendingStockSync ? '1' : '0'); } catch(e){}
+  if(pendingStockSync) setSyncUI(false, null, true);
+}
+
+function setSyncUI(ok, txt, isPending = false){
   const b = $('syncBadge');
-  if(b){ b.textContent = ok ? '● Bulut Canlı' : '● Çevrimdışı'; b.className = 'badge sync' + (ok ? '' : ' off'); }
+  if(b){
+    if(isPending){ b.textContent = '● Senkron Bekliyor'; b.className = 'badge sync pend'; }
+    else { b.textContent = ok ? '● Bulut Canlı' : '● Çevrimdışı'; b.className = 'badge sync' + (ok ? '' : ' off'); }
+  }
   const ac = $('authCloudStatus');
   if(ac){ ac.textContent = txt || (ok ? '✓ Firebase Bulut bağlı (sınırsız barkod destekli)' : 'Çevrimdışı mod'); ac.style.color = ok ? '#16a34a' : '#dc2626'; }
 }
@@ -733,46 +751,67 @@ function saveLocalOnly(){
 function pushMeta(){
   if(!docRef || suppressPush) return;
   docRef.set({ users, discs, updatedAt: Date.now(), updatedBy: session ? session.email : 'system' }, { merge: true })
-    .then(() => setSyncUI(true)).catch(() => setSyncUI(false));
+    .then(() => setSyncUI(!pendingStockSync, null, pendingStockSync)).catch(() => setSyncUI(false));
 }
 
-async function pushStockChunks(){
+function enqueueStockWrite(taskFn){
+  stockWriteQueue = stockWriteQueue.then(taskFn).catch(() => {});
+  return stockWriteQueue;
+}
+
+async function pushStockChunksInternal(changedCodes = null){
   if(!stockCol || !docRef) return;
-  if(stockUploadLock){
-    if($('stockSyncMsg')) $('stockSyncMsg').textContent = '⚠ Başka bir stok yüklemesi sürüyor, çakışma önlendi.';
-    return;
-  }
-  stockUploadLock = true;
   const msgEl = $('stockSyncMsg');
   const entries = Object.entries(stock);
   const totalChunks = Math.ceil(entries.length / CHUNK_SIZE);
-  if(msgEl) msgEl.textContent = `Buluta yükleniyor: ${entries.length} ürün (${totalChunks} paket)...`;
   try {
-    const oldSnap = await stockCol.get();
-    const delBatch = db.batch();
-    let delCount = 0;
-    oldSnap.forEach(d => { const idx = parseInt(d.id.replace('chunk_',''),10); if(isNaN(idx)||idx>=totalChunks){ delBatch.delete(d.ref); delCount++; } });
-    if(delCount > 0) await delBatch.commit();
-    for(let i = 0; i < totalChunks; i++){
-      const slice = entries.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-      await stockCol.doc('chunk_' + i).set({ items: Object.fromEntries(slice), idx: i });
-      if(msgEl) msgEl.textContent = `Buluta yazılıyor: paket ${i+1} / ${totalChunks} ...`;
+    let targetChunkIndices = null;
+    if(Array.isArray(changedCodes) && changedCodes.length > 0 && totalChunks > 0){
+      const codeSet = new Set(changedCodes);
+      const idxSet = new Set();
+      for(let i = 0; i < entries.length; i++){
+        if(codeSet.has(entries[i][0])) idxSet.add(Math.floor(i / CHUNK_SIZE));
+      }
+      if(idxSet.size > 0) targetChunkIndices = [...idxSet];
     }
+
+    if(targetChunkIndices){
+      for(const i of targetChunkIndices){
+        const slice = entries.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        await stockCol.doc('chunk_' + i).set({ items: Object.fromEntries(slice), idx: i });
+      }
+    } else {
+      if(msgEl) msgEl.textContent = `Buluta yükleniyor: ${entries.length} ürün (${totalChunks} paket)...`;
+      const oldSnap = await stockCol.get();
+      const delBatch = db.batch();
+      let delCount = 0;
+      oldSnap.forEach(d => { const idx = parseInt(d.id.replace('chunk_',''),10); if(isNaN(idx)||idx>=totalChunks){ delBatch.delete(d.ref); delCount++; } });
+      if(delCount > 0) await delBatch.commit();
+      for(let i = 0; i < totalChunks; i++){
+        const slice = entries.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        await stockCol.doc('chunk_' + i).set({ items: Object.fromEntries(slice), idx: i });
+        if(msgEl) msgEl.textContent = `Buluta yazılıyor: paket ${i+1} / ${totalChunks} ...`;
+      }
+    }
+
     const ver = Date.now();
     lastStockVersion = ver;
     await docRef.set({ stockVersion: ver, stockCount: entries.length }, { merge: true });
+    setPendingStockFlag(false);
     setSyncUI(true);
-    if(msgEl) msgEl.textContent = `✓ ${entries.length} ürün (${totalChunks} paket) buluta kaydedildi.`;
+    if(msgEl && !targetChunkIndices) msgEl.textContent = `✓ ${entries.length} ürün (${totalChunks} paket) buluta kaydedildi.`;
   } catch(err){
-    setSyncUI(false);
-    if(msgEl) msgEl.textContent = `Hata: ${err.message}`;
-  } finally {
-    stockUploadLock = false;
+    setPendingStockFlag(true);
+    if(msgEl) msgEl.textContent = `Senkron bekliyor: ${err.message}`;
   }
 }
 
+function pushStockChunks(changedCodes = null){
+  return enqueueStockWrite(() => pushStockChunksInternal(changedCodes));
+}
+
 async function pullStockChunks(){
-  if(!stockCol || stockUploadLock) return;
+  if(!stockCol || pendingStockSync) return;
   try {
     const snap = await stockCol.get();
     if(snap.empty) return;
@@ -788,11 +827,12 @@ function persist(skipCloud = false){ saveLocalOnly(); if(!skipCloud) pushMeta();
 function startCloudSync(){
   if(!docRef) { setSyncUI(false, 'Firebase başlatılamadı.'); return; }
   docRef.onSnapshot(snap => {
-    setSyncUI(true);
+    if(pendingStockSync) pushStockChunks();
+    setSyncUI(!pendingStockSync, null, pendingStockSync);
     if(!snap.exists) return;
     const d = snap.data() || {};
     suppressPush = true;
-    if(Array.isArray(d.users)) users = d.users;
+    if(Array.isArray(d.users)) users = d.users.map(u => ({ ...u, store: normalizeStoreName(u.store) }));
     if(Array.isArray(d.discs) && d.discs.length) discs = d.discs;
     if(d.stockVersion && d.stockVersion !== lastStockVersion){
       lastStockVersion = d.stockVersion; pullStockChunks();
@@ -802,7 +842,7 @@ function startCloudSync(){
     saveLocalOnly(); suppressPush = false;
     if(session){
       const fresh = users.find(u => u.email.toLowerCase() === (session.email||'').toLowerCase());
-      if(fresh){ session.role = fresh.role; session.name = fresh.name; session.store = fresh.store || session.store; saveLocalOnly(); }
+      if(fresh){ session.role = fresh.role; session.name = fresh.name; session.store = normalizeStoreName(fresh.store || session.store); saveLocalOnly(); }
       updateHeaderRole(); renderPosDiscBar();
       if(!$('tab-users').classList.contains('hide')){ renderUsers(); renderDiscs(); }
     }
@@ -810,12 +850,18 @@ function startCloudSync(){
 
   if(salesCol){
     salesCol.orderBy('createdAt', 'desc').limit(300).onSnapshot(snap => {
-      const list = []; snap.forEach(doc => list.push({ _docId: doc.id, ...doc.data() }));
+      const list = [];
+      snap.forEach(doc => {
+        const data = doc.data() || {};
+        list.push({ _docId: doc.id, ...data, store: normalizeStoreName(data.store) });
+      });
       sales = list; saveLocalOnly();
       if(session && !$('tab-reports').classList.contains('hide')) renderReports();
     }, () => {});
   }
 }
+
+window.addEventListener('online', () => { if(pendingStockSync) pushStockChunks(); });
 
 function updateHeaderRole(){
   if(!session) return;
@@ -840,14 +886,15 @@ $('btnAuth').onclick = async () => {
   if(authMode === 'register'){
     if(users.some(u => u.email.toLowerCase() === email)) return showAuthMsg('Bu e-posta zaten kayıtlı.');
     const isFirst = users.length === 0;
-    const user = { email, pass: hashed, name: $('aName').value.trim() || email.split('@')[0], store: $('aStore').value, role: isFirst ? 'admin' : 'staff', locked: isFirst };
-    users.push(user); session = { email: user.email, name: user.name, role: user.role, store: user.store };
+    const store = normalizeStoreName($('aStore').value);
+    const user = { email, pass: hashed, name: $('aName').value.trim() || email.split('@')[0], store, role: isFirst ? 'admin' : 'staff', locked: isFirst };
+    users.push(user); session = { email: user.email, name: user.name, role: user.role, store };
     localStorage.setItem(K_LAST, user.email); persist(); enterApp();
   } else {
     const user = users.find(u => u.email.toLowerCase() === email && (u.pass === hashed || u.pass === pass));
     if(!user) return showAuthMsg('E-posta veya şifre yanlış.');
     if(user.pass === pass && user.pass !== hashed){ user.pass = hashed; pushMeta(); }
-    session = { email: user.email, name: user.name, role: user.role, store: user.store };
+    session = { email: user.email, name: user.name, role: user.role, store: normalizeStoreName(user.store) };
     localStorage.setItem(K_LAST, user.email); persist(true); enterApp();
   }
 };
@@ -859,15 +906,17 @@ function enterApp(){
     if(last && !$('aEmail').value) $('aEmail').value = last;
     return;
   }
+  session.store = normalizeStoreName(session.store);
   $('authView').classList.add('hide'); $('appView').classList.remove('hide');
-  $('activeStore').value = session.store || 'Hatko Turhal';
+  $('activeStore').value = session.store;
   if($('tlDiscInput')) $('tlDiscInput').value = tlDisc > 0 ? String(tlDisc) : '';
   updateHeaderRole();
   switchTab('pos'); renderPosDiscBar(); renderCart();
+  if(pendingStockSync) pushStockChunks();
 }
 
 $('btnLogout').onclick = () => { if(confirm('Çıkış yapılsın mı?')){ stopQuagga(); session = null; persist(true); enterApp(); } };
-$('activeStore').onchange = () => { if(session){ session.store = $('activeStore').value; persist(true); } };
+$('activeStore').onchange = () => { if(session){ session.store = normalizeStoreName($('activeStore').value); persist(true); } };
 
 async function forceRefreshApp(){
   try {
@@ -1067,7 +1116,7 @@ $('mSave').onclick     = () => {
 function buildReceiptText(s){
   const lines = [
     '        HATKO HOME',
-    `   ${s.store || 'Hatko Turhal'}`,
+    `   ${normalizeStoreName(s.store)}`,
     '--------------------------------',
     `Tarih : ${s.ts || ''}`,
     `Kasiyer: ${s.user || ''}`,
@@ -1102,22 +1151,22 @@ $('rCopy').onclick = async () => {
 };
 
 function applyCartStockDelta(rows, storeName, direction = -1){
-  let changed = false;
+  const changedCodes = [];
   for(const it of (rows || [])){
     if(!it.code || it.code === '-' || !stock[it.code]) continue;
     const qty = Number(it.qty) || 0;
     if(!qty) continue;
     const delta = direction * qty;
     stock[it.code].desc = adjustBranchDesc(stock[it.code].desc, storeName, delta);
-    changed = true;
+    changedCodes.push(it.code);
   }
-  return changed;
+  return changedCodes;
 }
 
 $('btnComplete').onclick = async () => {
   if(!cart.length) return alert('Sepet boş.');
   const { netInc, appliedTl } = calcTotals(); const now = new Date();
-  const storeName = $('activeStore').value;
+  const storeName = normalizeStoreName($('activeStore').value);
   const rowsCopy = [...cart];
   const isReturn = rowsCopy.some(it => (Number(it.qty)||0) < 0) || netInc < 0;
   const saleObj = {
@@ -1126,13 +1175,13 @@ $('btnComplete').onclick = async () => {
     date: now.toISOString().slice(0,10), store: storeName, user: session.name, email: session.email,
     cari: '-', payType: 'nakit', months: 1, plan: [], total: netInc, tlDisc: appliedTl, isReturn, rows: rowsCopy
   };
-  const stockChanged = applyCartStockDelta(rowsCopy, storeName, -1);
+  const changedCodes = applyCartStockDelta(rowsCopy, storeName, -1);
   cart = [];
   tlDisc = 0;
   if($('tlDiscInput')) $('tlDiscInput').value = '';
   localStorage.setItem(K_TL_DISC, '0');
   saveLocalOnly(); renderCart(); renderPosDiscBar();
-  if(stockChanged) pushStockChunks();
+  if(changedCodes.length) pushStockChunks(changedCodes);
   if(salesCol){ try { await salesCol.add(saleObj); } catch(e){ sales.unshift(saleObj); saveLocalOnly(); } }
   else { sales.unshift(saleObj); saveLocalOnly(); }
   openReceiptModal(saleObj);
@@ -1307,8 +1356,8 @@ window.delStock = async c => { if(!requireAdmin()) return; delete stock[c]; save
 
 function renderReports(){
   const sel = $('repStoreFilter')?.value || '__active__';
-  const targetStore = sel === '__active__' ? ($('activeStore')?.value || 'Hatko Turhal') : sel;
-  const scoped = sel === '__all__' ? sales : sales.filter(r => (r.store || 'Hatko Turhal') === targetStore);
+  const targetStore = sel === '__active__' ? normalizeStoreName($('activeStore')?.value) : sel;
+  const scoped = sel === '__all__' ? sales : sales.filter(r => normalizeStoreName(r.store) === targetStore);
 
   const sum = scoped.reduce((a,b)=>a+(Number(b.total)||0),0);
   const retCount = scoped.filter(r => r.isReturn || (Number(r.total)||0) < 0).length;
@@ -1333,7 +1382,7 @@ function renderReports(){
     const idx = sales.indexOf(r);
     const retTag = (r.isReturn || (Number(r.total)||0) < 0) ? '<span class="ret-badge">İADE</span>' : '';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${r.store}</div></td><td>${r.user}</td><td>${retTag || '<span class="hint">Satış</span>'}</td><td class="pprice">${fmt(r.total)}</td><td class="nowrap"><button class="btn btn-pri btn-sm" onclick="showSaleReceipt(${idx})">Fiş</button> <button class="btn btn-err btn-sm" onclick="deleteSingleSale(${idx})">İptal</button></td>`;
+    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${normalizeStoreName(r.store)}</div></td><td>${r.user}</td><td>${retTag || '<span class="hint">Satış</span>'}</td><td class="pprice">${fmt(r.total)}</td><td class="nowrap"><button class="btn btn-pri btn-sm" onclick="showSaleReceipt(${idx})">Fiş</button> <button class="btn btn-err btn-sm" onclick="deleteSingleSale(${idx})">İptal</button></td>`;
     tb.appendChild(tr);
   });
 }
@@ -1343,7 +1392,8 @@ window.deleteSingleSale = async idx => {
   if(!requireAdmin()) return;
   const s = sales[idx]; if(!s) return;
   if(!confirm(`"${s.ts}" (${fmt(s.total)}) kaydı iptal edilip stok geri alınsın mı?`)) return;
-  if(applyCartStockDelta(s.rows, s.store, +1)){ saveLocalOnly(); pushStockChunks(); }
+  const changedCodes = applyCartStockDelta(s.rows, s.store, +1);
+  if(changedCodes.length){ saveLocalOnly(); pushStockChunks(changedCodes); }
   if(salesCol && s._docId){
     try { await salesCol.doc(s._docId).delete(); } catch(e){ alert('Silinemedi: '+e.message); }
   } else {
@@ -1368,7 +1418,7 @@ $('btnAddUser').onclick = async () => {
   if(!email.includes('@')||pass.length<4) return alert('Geçerli e-posta ve en az 4 karakter şifre gir.');
   if(users.some(u=>u.email.toLowerCase()===email)) return alert('Bu e-posta zaten var.');
   const hashed = await hashPass(pass);
-  users.push({name:name||email.split('@')[0],email,pass:hashed,role,store:$('activeStore').value,locked:false});
+  users.push({name:name||email.split('@')[0],email,pass:hashed,role,store:normalizeStoreName($('activeStore').value),locked:false});
   persist(); renderUsers();
   $('nuName').value=''; $('nuEmail').value=''; $('nuPass').value='';
 };
@@ -1403,7 +1453,7 @@ $('restoreFile').onchange = async e => {
   if(data.stock) await pushStockChunks();
   if(Array.isArray(data.sales) && salesCol){
     for(const s of data.sales.slice(0, 100)){
-      await salesCol.add({ ...s, createdAt: s.createdAt || Date.now() });
+      await salesCol.add({ ...s, store: normalizeStoreName(s.store), createdAt: s.createdAt || Date.now() });
     }
   }
   renderUsers(); renderDiscs(); renderPosDiscBar(); renderStock(); renderReports();
@@ -1535,7 +1585,7 @@ $('btnCam').onclick=()=>{
   });
 };
 
-const APP_VERSION = '7.6';
+const APP_VERSION = '7.7';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
