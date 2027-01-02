@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.3" />
   <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.3&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
   <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
@@ -380,16 +381,16 @@
 
     <section id="tab-stock" class="hide">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:6px">Excel'den Yapıştır veya CSV Yükle (10.000+ Ürün Destekli)</div>
+        <div style="font-weight:800;margin-bottom:6px">Excel Dosyası Yükle (.xlsx / .xls) veya Yapıştır (10.000+ Ürün Destekli)</div>
         <div class="hint" style="margin-bottom:8px">
-          Başlıklı CSV'de <code>Barkod</code>, <code>Stok Barkodu</code> / <code>Koli Barkodu</code>, <code>Ürün Adı</code>, <code>Fiyat</code>, <code>Açıklama</code> sütunlarını otomatik eşleştirir.
-          Başlıksız yapıştırmada: <code>Barkod ; Ürün Adı ; Fiyat ; Açıklama ; KoliBarkodu1,KoliBarkodu2</code>.
+          Excel'de <code>Barkod</code>, <code>Ürün Adı</code>, <code>Fiyat</code>, <code>Açıklama</code>, <code>Koli Barkodu</code> sütunlarını otomatik eşleştirir.
+          Yapıştırmada: <code>Barkod ; Ürün Adı ; Fiyat ; Açıklama ; KoliBarkodu1,KoliBarkodu2</code>.
         </div>
         <textarea id="pasteStock" rows="5" placeholder="XC8053/01&#9;Philips Ürün&#9;1250,00&#9;Turhal: 2 | Tokat: 0&#9;8720389042553"></textarea>
         <div class="row" style="margin-top:8px">
           <button id="btnPasteStock" class="btn btn-pri">Listeyi Yükle</button>
-          <label class="btn btn-ghost" style="cursor:pointer">
-            <input id="csvStock" type="file" accept=".csv,.txt" class="hide" />CSV Dosyası Seç
+          <label class="btn btn-ok" style="cursor:pointer">
+            <input id="xlsxStock" type="file" accept=".xlsx,.xls" class="hide" />Excel Dosyası Seç (.xlsx)
           </label>
           <button id="btnClearStock" class="btn btn-err" style="flex:0 0 auto">Stoku Sıfırla</button>
         </div>
@@ -1196,13 +1197,11 @@ function splitBarcodes(raw){
   return (raw||'').toString().split(/[|,;/]+|\s+/).map(s => s.trim()).filter(s => s.length >= 3);
 }
 
-function parseStock(txt){
+function parseStockRows(rows){
   const next = {};
-  const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if(!lines.length) return next;
+  if(!rows || !rows.length) return next;
 
-  const sep = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') ? ';' : ',');
-  const firstParts = lines[0].split(sep).map(p => p.replace(/^"|"$/g,'').trim());
+  const firstParts = rows[0].map(p => String(p ?? '').replace(/^"|"$/g,'').trim());
   const firstNorms = firstParts.map(p => normTr(p));
 
   const hasHeader = firstNorms.some(h => /^(barkod|stok\s*barkod|koli\s*barkod|barcode|sku|kod|urun|ad|fiyat|price|aciklama|handle|slug)/.test(h));
@@ -1224,9 +1223,8 @@ function parseStock(txt){
     idxExtra = hExtra;
   }
 
-  for(let i = startIdx; i < lines.length; i++){
-    const t = lines[i];
-    const parts = (t.includes('\t') ? t.split('\t') : t.split(/[;,]/)).map(p => p.replace(/^"|"$/g,'').trim());
+  for(let i = startIdx; i < rows.length; i++){
+    const parts = (rows[i] || []).map(p => String(p ?? '').replace(/^"|"$/g,'').trim());
     if(parts.length < 2) continue;
 
     let code = parts[idxCode] || '';
@@ -1268,6 +1266,13 @@ function parseStock(txt){
   return next;
 }
 
+function parseStock(txt){
+  const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if(!lines.length) return {};
+  const rows = lines.map(t => (t.includes('\t') ? t.split('\t') : t.split(/[;,]/)));
+  return parseStockRows(rows);
+}
+
 $('btnPasteStock').onclick = async () => {
   const parsed = parseStock($('pasteStock').value);
   const cnt = Object.keys(parsed).length;
@@ -1277,14 +1282,24 @@ $('btnPasteStock').onclick = async () => {
   await pushStockChunks();
 };
 
-$('csvStock').onchange = async e => {
+$('xlsxStock').onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
-  const parsed = parseStock(await f.text());
-  const cnt = Object.keys(parsed).length;
-  if(!cnt) return alert('CSV içinde geçerli ürün bulunamadı.');
-  stock = { ...stock, ...parsed };
-  saveLocalOnly(); renderStock(); renderTiles();
-  await pushStockChunks();
+  if(typeof XLSX === 'undefined') return alert('Excel okuyucu (SheetJS) yüklenemedi.');
+  try {
+    const buf = await f.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+    const parsed = parseStockRows(rows);
+    const cnt = Object.keys(parsed).length;
+    if(!cnt) return alert('Excel içinde geçerli ürün bulunamadı.');
+    stock = { ...stock, ...parsed };
+    saveLocalOnly(); renderStock(); renderTiles();
+    await pushStockChunks();
+  } catch(err){
+    alert('Excel okunamadı: ' + err.message);
+  }
+  e.target.value = '';
 };
 
 $('btnClearStock').onclick = async () => {
@@ -1586,19 +1601,20 @@ function handleDetectedBarcode(rawCode, format = '') {
   lastScannedCode = code;
   lastScannedAt = now;
 
-  const name = hit ? hit.name : `Barkod ${cleanRaw}`;
-  const itemCode = hit ? hit.code : cleanRaw;
-  const desc = hit && hit.desc ? hit.desc : 'Stokta yok (barkoddan eklendi)';
+  const isInStock = !!hit;
+  const name = isInStock ? (hit.name || cleanRaw) : cleanRaw;
+  const itemCode = isInStock ? hit.code : cleanRaw;
+  const desc = isInStock ? (hit.desc || 'Stoktan eklendi') : 'Stokta yok';
 
   cart.push({
     id: Date.now() + Math.random(),
     code: itemCode,
     name,
-    price: hit ? price : 0,
+    price: isInStock ? price : 0,
     qty: 1,
     pct: 0,
     discIds: [],
-    note: hit ? '' : 'Stokta yoktu',
+    note: isInStock ? '' : 'Stokta yok',
     desc
   });
 
@@ -1612,7 +1628,7 @@ function handleDetectedBarcode(rawCode, format = '') {
   $('mPrice').value = '';
   $('qty').value = '1';
   $('qHint').style.color = '#16a34a';
-  $('qHint').textContent = hit
+  $('qHint').textContent = isInStock
     ? `✓ Eklendi: ${name} [${itemCode}]`
     : `✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
   renderTiles('');
