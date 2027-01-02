@@ -1174,6 +1174,8 @@ $('restoreFile').onchange = async e => {
 
 let quaggaRunning=false, nativeScanTimer=null, nativeDetector=null, lastScannedCode='', lastScannedAt=0, scanLock=false, sharedAudioCtx=null;
 let pendingCode='', pendingHits=0;
+const SCAN_COOLDOWN_MS = 1600;
+const SCAN_LOCK_MS = 1200;
 
 function unlockAudioCtx(){ try{ const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return null; if(!sharedAudioCtx)sharedAudioCtx=new Ctx(); if(sharedAudioCtx.state==='suspended')sharedAudioCtx.resume().catch(()=>{}); return sharedAudioCtx; }catch(e){return null;} }
 document.addEventListener('pointerdown', unlockAudioCtx, {passive:true});
@@ -1219,7 +1221,7 @@ function handleDetectedBarcode(rawCode){
   const digits = digitsOnly(cleanRaw);
   if(!code) return;
   const now = Date.now();
-  if(code === lastScannedCode && (now - lastScannedAt) < 350) return;
+  if(code === lastScannedCode && (now - lastScannedAt) < SCAN_COOLDOWN_MS) return;
 
   const checkOk = verifyBarcodeChecksum(digits);
   if (checkOk !== true) {
@@ -1254,7 +1256,7 @@ function handleDetectedBarcode(rawCode){
   $('qHint').style.color='#16a34a';
   $('qHint').textContent = isInStock ? `✓ Eklendi: ${hit.name}` : `✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
   renderTiles('');
-  setTimeout(()=>{ scanLock = false; }, 120);
+  setTimeout(()=>{ scanLock = false; }, SCAN_LOCK_MS);
 }
 function onQuaggaDetected(res){ const c=res?.codeResult?.code; if(c) handleDetectedBarcode(c); }
 async function startNativeBarcodeLoop(){
