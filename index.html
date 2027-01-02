@@ -291,8 +291,8 @@
       <div class="field">
         <label>Varsayılan Şube</label>
         <select id="aStore">
-          <option value="Hatko Merkez">Hatko Merkez</option>
-          <option value="Hatko Şube 2">Hatko Şube 2</option>
+          <option value="Hatko Turhal">Hatko Turhal</option>
+          <option value="Hatko Tokat">Hatko Tokat</option>
         </select>
       </div>
     </div>
@@ -318,8 +318,8 @@
     <div class="top-right">
       <button id="btnRefresh" class="btn btn-ghost" title="Uygulamayı ve önbelleği yenile">↻</button>
       <select id="activeStore">
-        <option value="Hatko Merkez">Hatko Merkez</option>
-        <option value="Hatko Şube 2">Hatko Şube 2</option>
+        <option value="Hatko Turhal">Hatko Turhal</option>
+        <option value="Hatko Tokat">Hatko Tokat</option>
       </select>
       <button id="btnLogout" class="btn btn-ghost">Çıkış</button>
     </div>
@@ -462,8 +462,8 @@
             <select id="repStoreFilter" style="max-width:165px;padding:8px 10px">
               <option value="__active__">Aktif Şube</option>
               <option value="__all__">Tüm Şubeler</option>
-              <option value="Hatko Merkez">Hatko Merkez</option>
-              <option value="Hatko Şube 2">Hatko Şube 2</option>
+              <option value="Hatko Turhal">Hatko Turhal</option>
+              <option value="Hatko Tokat">Hatko Tokat</option>
             </select>
             <button id="btnClearSales" class="btn btn-err" style="flex:0 0 auto">Kayıtları Sil</button>
           </div>
@@ -860,7 +860,7 @@ function enterApp(){
     return;
   }
   $('authView').classList.add('hide'); $('appView').classList.remove('hide');
-  $('activeStore').value = session.store || 'Hatko Merkez';
+  $('activeStore').value = session.store || 'Hatko Turhal';
   if($('tlDiscInput')) $('tlDiscInput').value = tlDisc > 0 ? String(tlDisc) : '';
   updateHeaderRole();
   switchTab('pos'); renderPosDiscBar(); renderCart();
@@ -1067,7 +1067,7 @@ $('mSave').onclick     = () => {
 function buildReceiptText(s){
   const lines = [
     '        HATKO HOME',
-    `   ${s.store || 'Hatko Merkez'}`,
+    `   ${s.store || 'Hatko Turhal'}`,
     '--------------------------------',
     `Tarih : ${s.ts || ''}`,
     `Kasiyer: ${s.user || ''}`,
@@ -1307,8 +1307,8 @@ window.delStock = async c => { if(!requireAdmin()) return; delete stock[c]; save
 
 function renderReports(){
   const sel = $('repStoreFilter')?.value || '__active__';
-  const targetStore = sel === '__active__' ? ($('activeStore')?.value || 'Hatko Merkez') : sel;
-  const scoped = sel === '__all__' ? sales : sales.filter(r => (r.store || 'Hatko Merkez') === targetStore);
+  const targetStore = sel === '__active__' ? ($('activeStore')?.value || 'Hatko Turhal') : sel;
+  const scoped = sel === '__all__' ? sales : sales.filter(r => (r.store || 'Hatko Turhal') === targetStore);
 
   const sum = scoped.reduce((a,b)=>a+(Number(b.total)||0),0);
   const retCount = scoped.filter(r => r.isReturn || (Number(r.total)||0) < 0).length;
