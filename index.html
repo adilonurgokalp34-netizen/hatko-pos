@@ -578,6 +578,8 @@ const normTr = s => (s||'').toString().toLocaleLowerCase('tr-TR')
   .replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
   .replace(/\s+/g,' ').trim();
 
+function digitsOnly(s){ return String(s||'').replace(/\D/g,''); }
+
 function normalizeBarcode(raw) {
   let s = String(raw || '').trim();
   const gs1 = s.match(/^\(01\)(\d{8,14})/);
@@ -771,13 +773,24 @@ document.querySelectorAll('#navBar button').forEach(b => b.onclick = () => switc
 function findProduct(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
-  const variants = barcodeVariants(raw);
+  const rawNorm = normalizeBarcode(raw);
+  const rawDigits = digitsOnly(raw);
+  const variants = new Set(barcodeVariants(raw));
+  if(rawDigits) variants.add(rawDigits);
+
   const entries = Object.entries(stock);
   for(const [code, item] of entries){
     const codes = getItemBarcodes(code, item);
     for(const bc of codes){
-      const bcVars = barcodeVariants(bc);
-      if(variants.some(v => bcVars.includes(v))) return { code, matchedBarcode: bc, ...item };
+      const bcNorm = normalizeBarcode(bc);
+      const bcDigits = digitsOnly(bc);
+      if(
+        (rawNorm && bcNorm === rawNorm) ||
+        (rawDigits && bcDigits && bcDigits === rawDigits) ||
+        barcodeVariants(bc).some(v => variants.has(v))
+      ){
+        return { code, matchedBarcode: bc, ...item };
+      }
     }
   }
   const isPureCode = /^\(?\d[\d\s\-_]{5,}$/.test(raw);
@@ -951,7 +964,6 @@ function parsePriceValue(raw){
   if(typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
   const s = String(raw ?? '').trim();
   if(!s) return 0;
-  // TR format: 11.999,50 -> 11999.50; US format: 11,999.50 -> 11999.50; Plain: 11999 -> 11999
   let clean = s.replace(/[^\d,.-]/g, '');
   if(clean.includes(',') && clean.includes('.')){
     if(clean.lastIndexOf(',') > clean.lastIndexOf('.')) clean = clean.replace(/\./g,'').replace(',','.');
@@ -964,12 +976,9 @@ function parsePriceValue(raw){
   return Number.isFinite(n) ? n : 0;
 }
 
-// stok_barkod_2.xlsx ("Stok ve Barkod"):
-// 0: KODU | 1: BARKOD | 2: ADI | 3: FİYAT | 4: DVZ | 5: MİKTAR | 6: TURHAL | 7: TOKAT
 function parseStockRows(rows){
   const next = {};
   if(!rows || !rows.length) return next;
-
   const firstNorms = (rows[0] || []).map(p => normTr(String(p ?? '').trim()));
   const hasHeader = firstNorms.some(h => /^(kodu|barkod|adi|fiyat|dvz|miktar|turhal|tokat)/.test(h));
   const startIdx = hasHeader ? 1 : 0;
@@ -1113,8 +1122,12 @@ function renderReports(){
   }
 }
 $('btnExportCsv').onclick = () => {
-  const out = [['TarihSaat','Sube','Kullanici','Email','Cari','Odeme','TaksitAy','Barkod','Urun','Adet','Birim','IndPct','Not','ToplamTL']];
-  for(const r of [...sales].reverse()) for(const it of (r.rows||[])) out.push([r.ts,r.store,r.user,r.email,r.cari,r.payType,r.months,it.code,it.name,it.qty,it.price,it.pct||0,it.note||'',Number(r.total||0).toFixed(2)]);
+  const out = [['TarihSaat','Sube','Kullanici','Email','Cari','Odeme','TaksitAy','Barkod','KoliBarkodlari','Urun','Adet','Birim','IndPct','Not','ToplamTL']];
+  for(const r of [...sales].reverse()) for(const it of (r.rows||[])){
+    const stItem = stock[it.code];
+    const extra = stItem ? getItemBarcodes(it.code, stItem).slice(1).join(',') : '';
+    out.push([r.ts,r.store,r.user,r.email,r.cari,r.payType,r.months,it.code,extra,it.name,it.qty,it.price,it.pct||0,it.note||'',Number(r.total||0).toFixed(2)]);
+  }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.map(x=>x.join(';')).join('\n')],{type:'text/csv;charset=utf-8'})); a.download = 'hatko-mikro-satis.csv'; a.click();
 };
 $('btnClearSales').onclick = async () => {
@@ -1128,13 +1141,44 @@ $('btnAddDisc').onclick = () => { const name=$('ndName').value.trim(), pct=parse
 window.delDisc = id => { discs = discs.filter(x=>x.id!==id); persist(); renderDiscs(); renderPosDiscBar(); };
 
 $('btnAddUser').onclick = () => { const name=$('nuName').value.trim(), email=$('nuEmail').value.trim().toLowerCase(), pass=$('nuPass').value, role=$('nuRole').value; if(!email.includes('@')||pass.length<4) return; if(users.some(u=>u.email.toLowerCase()===email)) return; users.push({name:name||email.split('@')[0],email,pass,role,store:$('activeStore').value,locked:false}); persist(); renderUsers(); };
-function renderUsers(){ const tb = $('userBody'); tb.innerHTML = ''; for(const u of users){ const isAdm=u.role==='admin'; const tr=document.createElement('tr'); tr.innerHTML=`<td>${u.name}</td><td>${u.email}</td><td><span class="badge ${isAdm?'admin':''}">${isAdm?'YÖNETİCİ':'SATIŞ'}</span></td><td>${u.locked?'<span class="hint">Ana Yönetici</span>':`<button class="btn ${isAdm?'btn-warn':'btn-ok'} btn-sm" onclick="toggleRole('${u.email}')">${isAdm?'Satışa Çek':'Yönetici Yap'}</button>`}</td>`; tb.appendChild(tr); } }
+function renderUsers(){
+  const tb = $('userBody'); tb.innerHTML = '';
+  for(const u of users){
+    const isProtected = u.locked || u.email.toLowerCase() === (session?.email||'').toLowerCase();
+    const isAdm = u.role === 'admin';
+    const tr = document.createElement('tr');
+    const delBtn = isProtected ? '' : ` <button class="btn btn-ghost btn-sm" onclick="delUser('${u.email}')">Sil</button>`;
+    tr.innerHTML = `<td>${u.name}</td><td>${u.email}</td><td><span class="badge ${isAdm?'admin':''}">${isAdm?'YÖNETİCİ':'SATIŞ'}</span></td><td>${u.locked?'<span class="hint">Ana Yönetici</span>':`<button class="btn ${isAdm?'btn-warn':'btn-ok'} btn-sm" onclick="toggleRole('${u.email}')">${isAdm?'Satışa Çek':'Yönetici Yap'}</button>`}${delBtn}</td>`;
+    tb.appendChild(tr);
+  }
+}
 window.toggleRole = em => { const t=users.find(u=>u.email.toLowerCase()===em.toLowerCase()); if(!t||t.locked) return; t.role=t.role==='admin'?'staff':'admin'; persist(); renderUsers(); };
+window.delUser = em => {
+  const t = users.find(u => u.email.toLowerCase() === em.toLowerCase());
+  if(!t || t.locked || t.email.toLowerCase() === (session?.email||'').toLowerCase()) return;
+  if(confirm(em + ' buluttan silinsin mi?')){ users = users.filter(u => u.email.toLowerCase() !== em.toLowerCase()); persist(); renderUsers(); }
+};
 
 $('btnBackup').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({users,stock,sales,discs},null,2)],{type:'application/json'})); a.download='hatko-pos-yedek.json'; a.click(); };
-$('restoreFile').onchange = async e => { const f=e.target.files[0]; if(!f) return; const data=JSON.parse(await f.text()); if(data.users)users=data.users; if(data.discs)discs=data.discs; if(data.stock)stock=data.stock; saveLocalOnly(); pushMeta(); if(data.stock) await pushStockChunks(); renderUsers(); renderDiscs(); renderPosDiscBar(); renderStock(); renderTiles(); };
+$('restoreFile').onchange = async e => {
+  const f=e.target.files[0]; if(!f) return;
+  const data=JSON.parse(await f.text());
+  if(data.users)users=data.users;
+  if(data.discs)discs=data.discs;
+  if(data.stock)stock=data.stock;
+  saveLocalOnly(); pushMeta();
+  if(data.stock) await pushStockChunks();
+  if(Array.isArray(data.sales) && salesCol){
+    for(const s of data.sales.slice(0, 100)){
+      await salesCol.add({ ...s, createdAt: s.createdAt || Date.now() });
+    }
+  }
+  renderUsers(); renderDiscs(); renderPosDiscBar(); renderStock(); renderTiles(); renderReports();
+};
 
 let quaggaRunning=false, nativeScanTimer=null, nativeDetector=null, lastScannedCode='', lastScannedAt=0, scanLock=false, sharedAudioCtx=null;
+let pendingCode='', pendingHits=0;
+
 function unlockAudioCtx(){ try{ const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return null; if(!sharedAudioCtx)sharedAudioCtx=new Ctx(); if(sharedAudioCtx.state==='suspended')sharedAudioCtx.resume().catch(()=>{}); return sharedAudioCtx; }catch(e){return null;} }
 document.addEventListener('pointerdown', unlockAudioCtx, {passive:true});
 document.addEventListener('touchstart', unlockAudioCtx, {passive:true});
@@ -1142,7 +1186,7 @@ document.addEventListener('touchstart', unlockAudioCtx, {passive:true});
 function stopQuagga(){
   if(nativeScanTimer){ clearInterval(nativeScanTimer); nativeScanTimer=null; }
   if(quaggaRunning && typeof Quagga!=='undefined'){ try{Quagga.offDetected(onQuaggaDetected);}catch(e){} try{Quagga.stop();}catch(e){} }
-  quaggaRunning=false; scanLock=false; $('qrReaderBox').innerHTML=''; $('btnCam').textContent='Kamera';
+  quaggaRunning=false; scanLock=false; pendingCode=''; pendingHits=0; $('qrReaderBox').innerHTML=''; $('btnCam').textContent='Kamera';
 }
 function playBeep(ok=true){
   if(!ok){ if(navigator.vibrate)navigator.vibrate(100); return; }
@@ -1157,22 +1201,64 @@ function applyMacroCameraTuning(){
     if(adv.length)tr.applyConstraints({advanced:adv}).catch(()=>{});
   }catch(e){}
 }
+
+function verifyBarcodeChecksum(digits) {
+  const s = String(digits || '').replace(/\D/g, '');
+  if (![8, 12, 13, 14].includes(s.length)) return null;
+  const body = s.slice(0, -1);
+  const expected = Number(s.slice(-1));
+  let sum = 0;
+  for (let i = body.length - 1, pos = 0; i >= 0; i--, pos++) {
+    const n = Number(body[i]);
+    sum += (pos % 2 === 0) ? n * 3 : n;
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return check === expected;
+}
+
 function handleDetectedBarcode(rawCode){
   if(scanLock) return;
-  const cleanRaw=String(rawCode||'').trim(), code=normalizeBarcode(cleanRaw);
-  if(!code||code.length<4) return;
-  const now=Date.now();
-  if(code===lastScannedCode&&(now-lastScannedAt)<1200) return;
-  const hit=findProduct(code), price=hit?Number(hit.price??0):0;
-  if(hit&&(!Number.isFinite(price)||price<=0)){ lastScannedCode=code; lastScannedAt=now; $('q').value=hit.code; $('qHint').style.color='#dc2626'; $('qHint').textContent=`✕ Bu ürünün fiyatı yok: ${hit.name}`; return; }
-  scanLock=true; lastScannedCode=code; lastScannedAt=now;
-  const isInStock=!!hit;
-  cart.push({ id:Date.now()+Math.random(), code:isInStock?hit.code:cleanRaw, name:isInStock?(hit.name||cleanRaw):cleanRaw, price:isInStock?price:0, qty:1, pct:0, discIds:[], note:isInStock?'':'Stokta yok', desc:isInStock?(hit.desc||''):'Stokta yok' });
+  const cleanRaw = String(rawCode||'').trim();
+  const code = normalizeBarcode(cleanRaw);
+  const digits = digitsOnly(cleanRaw);
+  if(!code || code.length < 4) return;
+  const now = Date.now();
+  if(code === lastScannedCode && (now - lastScannedAt) < 350) return;
+
+  const checkOk = verifyBarcodeChecksum(digits);
+  if (checkOk !== true) {
+    if (pendingCode === code) pendingHits++;
+    else { pendingCode = code; pendingHits = 1; }
+    if (pendingHits < 2) return;
+  }
+  pendingCode = '';
+  pendingHits = 0;
+
+  const hit = findProduct(code) || findProduct(cleanRaw);
+  const price = hit ? Number(hit.price ?? 0) : 0;
+  if(hit && (!Number.isFinite(price) || price <= 0)){
+    lastScannedCode = code; lastScannedAt = now;
+    $('q').value = hit.code; $('qHint').style.color = '#dc2626';
+    $('qHint').textContent = `✕ Bu ürünün fiyatı yok: ${hit.name}`;
+    return;
+  }
+  scanLock = true; lastScannedCode = code; lastScannedAt = now;
+  const isInStock = !!hit;
+  cart.push({
+    id: Date.now() + Math.random(),
+    code: isInStock ? hit.code : cleanRaw,
+    name: isInStock ? (hit.name || cleanRaw) : cleanRaw,
+    price: isInStock ? price : 0,
+    qty: 1, pct: 0, discIds: [],
+    note: isInStock ? '' : 'Stokta yok',
+    desc: isInStock ? (hit.desc || '') : 'Stokta yok'
+  });
   saveLocalOnly(); renderCart(); renderPosDiscBar(); playBeep(true);
   $('q').value=''; $('mName').value=''; $('mPrice').value=''; $('qty').value='1';
-  $('qHint').style.color='#16a34a'; $('qHint').textContent=isInStock?`✓ Eklendi: ${hit.name}`:`✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
+  $('qHint').style.color='#16a34a';
+  $('qHint').textContent = isInStock ? `✓ Eklendi: ${hit.name}` : `✓ Eklendi (stokta yok, 0 ₺): ${cleanRaw}`;
   renderTiles('');
-  setTimeout(()=>{ scanLock=false; },450);
+  setTimeout(()=>{ scanLock = false; }, 120);
 }
 function onQuaggaDetected(res){ const c=res?.codeResult?.code; if(c) handleDetectedBarcode(c); }
 async function startNativeBarcodeLoop(){
@@ -1182,7 +1268,7 @@ async function startNativeBarcodeLoop(){
     if(!quaggaRunning||scanLock||!nativeDetector)return;
     const v=$('qrReaderBox')?.querySelector('video'); if(!v||v.readyState<2)return;
     try{ const bars=await nativeDetector.detect(v); if(bars?.[0]?.rawValue)handleDetectedBarcode(bars[0].rawValue); }catch(e){}
-  },180);
+  }, 100);
 }
 $('btnCam').onclick=()=>{
   unlockAudioCtx();
