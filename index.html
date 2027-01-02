@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hatko POS" />
   <meta name="theme-color" content="#111827" />
-  <link rel="icon" type="image/png" href="icon.png?v=7.4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.4" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.4&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
+  <link rel="icon" type="image/png" href="icon.png?v=7.5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=7.5" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Hatko Square POS&quot;,&quot;short_name&quot;:&quot;Hatko POS&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#111827&quot;,&quot;theme_color&quot;:&quot;#111827&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;icon.png?v=7.5&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/png&quot;}]}" />
   <script src="https://unpkg.com/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -215,9 +215,9 @@
 <div id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="brand">
-      <div class="logo"><img src="icon.png?v=7.4" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo"><img src="icon.png?v=7.5" alt="π" onerror="this.outerHTML='π'" /></div>
       <div>
-        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.4</span></div>
+        <div style="font-weight:900;font-size:18px">Hatko Square POS <span style="font-size:11px;color:#006aff">v7.5</span></div>
         <div class="hint">Canlı Bulut Senkron · Şube & Cari Terminal</div>
       </div>
     </div>
@@ -259,9 +259,9 @@
 <div id="appView" class="hide">
   <header class="topbar">
     <div class="top-left">
-      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.4" alt="π" onerror="this.outerHTML='π'" /></div>
+      <div class="logo" style="width:34px;height:34px;font-size:16px"><img src="icon.png?v=7.5" alt="π" onerror="this.outerHTML='π'" /></div>
       <div style="min-width:0">
-        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.4</span></div>
+        <div style="font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hatko Square POS <span style="font-size:10px;color:#93c5fd">v7.5</span></div>
         <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
           <span id="uName">-</span>
           <span id="uRoleBadge" class="badge">SATIŞ</span>
@@ -1286,7 +1286,7 @@ $('btnCam').onclick=()=>{
   });
 };
 
-const APP_VERSION = '7.4';
+const APP_VERSION = '7.5';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
