@@ -1539,7 +1539,7 @@ function onQuaggaDetected(res) {
   if (!hit) {
     lastScannedCode = code;
     lastScannedAt = now;
-    playBeep(false);
+    $('qHint').style.color = '#dc2626';
     $('q').value = code;
     $('qHint').textContent = `✕ Stokta yok (${codeResult?.format || '?'}) - sepete eklenmedi: ${code}`;
     return;
@@ -1548,13 +1548,14 @@ function onQuaggaDetected(res) {
   if (!canAddToCart(hit)) {
     lastScannedCode = code;
     lastScannedAt = now;
-    playBeep(false);
+    $('qHint').style.color = '#dc2626';
     $('qHint').textContent = `✕ Fiyatı 0 TL (sepete eklenmedi): ${hit.name}`;
     return;
   }
 
   lastScannedCode = code;
   lastScannedAt = now;
+  $('qHint').style.color = '#16a34a';
   playBeep(true);
   $('q').value = hit.code;
   addToCart(hit);
