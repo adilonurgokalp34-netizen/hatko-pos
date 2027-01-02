@@ -72,6 +72,7 @@
     .st-badge { display:inline-block; font-size:10px; font-weight:800; padding:1px 6px; border-radius:6px; margin:2px 4px 0 0; background:#dcfce7; color:#166534; }
     .st-badge.low { background:#fef3c7; color:#92400e; }
     .st-badge.zero { background:#fee2e2; color:#991b1b; }
+    .ret-badge { display:inline-block; font-size:10px; font-weight:800; padding:1px 6px; border-radius:6px; background:#fee2e2; color:#991b1b; margin-left:4px; }
 
     .topbar {
       background:var(--dark); color:#fff;
@@ -470,7 +471,7 @@
       </div>
       <div class="card table-wrap">
         <table>
-          <thead><tr><th>Tarih / Şube</th><th>Kullanıcı</th><th>Cari / Ödeme</th><th class="right">Toplam</th><th>İşlem</th></tr></thead>
+          <thead><tr><th>Tarih / Şube</th><th>Kullanıcı</th><th>Durum / Ödeme</th><th class="right">Toplam</th><th>İşlem</th></tr></thead>
           <tbody id="repBody"></tbody>
         </table>
       </div>
@@ -644,6 +645,12 @@ async function hashPass(pw) {
   return txt;
 }
 
+function isAdmin(){ return session && session.role === 'admin'; }
+function requireAdmin(){
+  if(!isAdmin()){ alert('Bu işlem için yönetici yetkisi gerekli.'); return false; }
+  return true;
+}
+
 function parseBranchBadges(desc) {
   const s = String(desc || '');
   const tMatch = s.match(/Turhal:\s*(-?\d+)/i);
@@ -660,6 +667,19 @@ function parseBranchBadges(desc) {
     html += `<span class="st-badge ${cls}">Tokat: ${v}</span>`;
   }
   return html;
+}
+
+function adjustBranchDesc(desc, storeName, deltaQty){
+  let s = String(desc || '');
+  const branch = /tokat/i.test(storeName || '') ? 'Tokat' : 'Turhal';
+  const re = new RegExp(`(${branch}:\\s*)(-?\\d+)`, 'i');
+  if(re.test(s)){
+    s = s.replace(re, (_, p, n) => p + String(parseInt(n, 10) + deltaQty));
+  } else {
+    const other = branch === 'Turhal' ? 'Tokat' : 'Turhal';
+    s = `${branch}: ${deltaQty} | ${other}: 0`;
+  }
+  return s;
 }
 
 function getItemBarcodes(item){
@@ -684,7 +704,7 @@ function safeJson(key, fallback){
 let users = safeJson(K_USERS, []), stock = safeJson(K_STOCK, {}), cart = safeJson(K_CART, []);
 let sales = safeJson(K_SALES, []), discs = safeJson(K_DISCS, DEFAULT_DISCS), session = safeJson(K_SESS, null);
 let tlDisc = parseFloat(localStorage.getItem(K_TL_DISC) || '0') || 0;
-let authMode = 'login', editingId = null, suppressPush = false, lastStockVersion = 0;
+let authMode = 'login', editingId = null, suppressPush = false, lastStockVersion = 0, stockUploadLock = false;
 
 function setSyncUI(ok, txt){
   const b = $('syncBadge');
@@ -710,6 +730,11 @@ function pushMeta(){
 
 async function pushStockChunks(){
   if(!stockCol || !docRef) return;
+  if(stockUploadLock){
+    if($('stockSyncMsg')) $('stockSyncMsg').textContent = '⚠ Başka bir stok yüklemesi sürüyor, çakışma önlendi.';
+    return;
+  }
+  stockUploadLock = true;
   const msgEl = $('stockSyncMsg');
   const entries = Object.entries(stock);
   const totalChunks = Math.ceil(entries.length / CHUNK_SIZE);
@@ -733,11 +758,13 @@ async function pushStockChunks(){
   } catch(err){
     setSyncUI(false);
     if(msgEl) msgEl.textContent = `Hata: ${err.message}`;
+  } finally {
+    stockUploadLock = false;
   }
 }
 
 async function pullStockChunks(){
-  if(!stockCol) return;
+  if(!stockCol || stockUploadLock) return;
   try {
     const snap = await stockCol.get();
     if(snap.empty) return;
@@ -785,9 +812,12 @@ function startCloudSync(){
 function updateHeaderRole(){
   if(!session) return;
   $('uName').textContent = session.name;
-  const isAdmin = session.role === 'admin';
-  const b = $('uRoleBadge'); b.textContent = isAdmin ? 'YÖNETİCİ' : 'SATIŞ'; b.className = 'badge ' + (isAdmin ? 'admin' : '');
-  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hide', !isAdmin));
+  const adm = isAdmin();
+  const b = $('uRoleBadge'); b.textContent = adm ? 'YÖNETİCİ' : 'SATIŞ'; b.className = 'badge ' + (adm ? 'admin' : '');
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hide', !adm));
+  if(!adm && (!$('tab-stock').classList.contains('hide') || !$('tab-reports').classList.contains('hide') || !$('tab-users').classList.contains('hide'))){
+    switchTab('pos');
+  }
 }
 function showAuthMsg(txt, isErr=true){ const m = $('authMsg'); m.textContent = txt; m.className = 'msg ' + (isErr ? 'msg-err' : 'msg-ok'); }
 
@@ -844,6 +874,7 @@ async function forceRefreshApp(){
 $('btnRefresh').onclick = forceRefreshApp;
 
 function switchTab(tab){
+  if(['stock','reports','users'].includes(tab) && !isAdmin()) tab = 'pos';
   if(tab !== 'pos') stopQuagga();
   document.querySelectorAll('#navBar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ['pos','price','stock','reports','users'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
@@ -984,8 +1015,9 @@ function renderCart(){
     const net = it.price * it.qty * (1 - (it.pct||0)/100);
     const tags = (it.discIds||[]).map(id => { const d = discs.find(x=>x.id===id); return d ? `${d.name} %${d.pct}` : ''; }).filter(Boolean).join(', ');
     const stBadges = parseBranchBadges(it.desc);
+    const retTag = Number(it.qty) < 0 ? '<span class="ret-badge">İADE</span>' : '';
     const tr = document.createElement('tr'); tr.className = 'cart-row'; tr.onclick = () => openEditModal(it.id);
-    tr.innerHTML = `<td><b>${it.name}</b><div class="hint">${it.code}${tags?` · <b style="color:#16a34a">${tags}</b>`:''}${it.note?` · Not: ${it.note}`:''}</div>${stBadges?`<div>${stBadges}</div>`:''}</td><td class="nowrap">${it.qty}</td><td class="pprice">${fmt(net)}</td>`;
+    tr.innerHTML = `<td><b>${it.name}</b>${retTag}<div class="hint">${it.code}${tags?` · <b style="color:#16a34a">${tags}</b>`:''}${it.note?` · Not: ${it.note}`:''}</div>${stBadges?`<div>${stBadges}</div>`:''}</td><td class="nowrap">${it.qty}</td><td class="pprice">${fmt(net)}</td>`;
     tb.appendChild(tr);
   }
   if($('cartSummaryBadge')) $('cartSummaryBadge').textContent = `${cart.length} ürün · ${totalQty} adet`;
@@ -1028,13 +1060,14 @@ function buildReceiptText(s){
     '--------------------------------',
     `Tarih : ${s.ts || ''}`,
     `Kasiyer: ${s.user || ''}`,
-    `Odeme : ${payLabel(s.payType)}`,
+    `Odeme : ${payLabel(s.payType)}${s.isReturn?' [IADE]':''}`,
     '--------------------------------'
   ];
   for(const it of (s.rows || [])){
-    const net = (Number(it.price)||0) * (Number(it.qty)||1) * (1 - (Number(it.pct)||0)/100);
-    lines.push(`${it.name}`);
-    lines.push(`  ${it.qty} x ${fmt(it.price)}${it.pct?' (-%'+it.pct+')':''} = ${fmt(net)}`);
+    const qty = Number(it.qty)||1;
+    const net = (Number(it.price)||0) * qty * (1 - (Number(it.pct)||0)/100);
+    lines.push(`${qty < 0 ? '[IADE] ' : ''}${it.name}`);
+    lines.push(`  ${qty} x ${fmt(it.price)}${it.pct?' (-%'+it.pct+')':''} = ${fmt(net)}`);
     if(it.note) lines.push(`  Not: ${it.note}`);
   }
   lines.push('--------------------------------');
@@ -1057,20 +1090,38 @@ $('rCopy').onclick = async () => {
   catch(e){ alert('Kopyalanamadı, metni seçip kopyalayabilirsin.'); }
 };
 
+function applyCartStockDelta(rows, storeName, direction = -1){
+  let changed = false;
+  for(const it of (rows || [])){
+    if(!it.code || it.code === '-' || !stock[it.code]) continue;
+    const qty = Number(it.qty) || 0;
+    if(!qty) continue;
+    const delta = direction * qty;
+    stock[it.code].desc = adjustBranchDesc(stock[it.code].desc, storeName, delta);
+    changed = true;
+  }
+  return changed;
+}
+
 $('btnComplete').onclick = async () => {
   if(!cart.length) return alert('Sepet boş.');
   const { netInc, appliedTl } = calcTotals(); const now = new Date();
+  const storeName = $('activeStore').value;
+  const rowsCopy = [...cart];
+  const isReturn = rowsCopy.some(it => (Number(it.qty)||0) < 0) || netInc < 0;
   const saleObj = {
     createdAt: Date.now(),
     ts: now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),
-    date: now.toISOString().slice(0,10), store: $('activeStore').value, user: session.name, email: session.email,
-    cari: '-', payType: 'nakit', months: 1, plan: [], total: netInc, tlDisc: appliedTl, rows: [...cart]
+    date: now.toISOString().slice(0,10), store: storeName, user: session.name, email: session.email,
+    cari: '-', payType: 'nakit', months: 1, plan: [], total: netInc, tlDisc: appliedTl, isReturn, rows: rowsCopy
   };
+  const stockChanged = applyCartStockDelta(rowsCopy, storeName, -1);
   cart = [];
   tlDisc = 0;
   if($('tlDiscInput')) $('tlDiscInput').value = '';
   localStorage.setItem(K_TL_DISC, '0');
   saveLocalOnly(); renderCart(); renderPosDiscBar();
+  if(stockChanged) pushStockChunks();
   if(salesCol){ try { await salesCol.add(saleObj); } catch(e){ sales.unshift(saleObj); saveLocalOnly(); } }
   else { sales.unshift(saleObj); saveLocalOnly(); }
   openReceiptModal(saleObj);
@@ -1164,12 +1215,14 @@ function parseStock(txt){
 }
 
 $('btnPasteStock').onclick = async () => {
+  if(!requireAdmin()) return;
   const parsed = parseStock($('pasteStock').value);
   if(!Object.keys(parsed).length) return alert('Yüklenecek satır bulunamadı.');
   stock = { ...stock, ...parsed }; saveLocalOnly(); renderStock(); await pushStockChunks();
 };
 
 $('xlsxStock').onchange = async e => {
+  if(!requireAdmin()){ e.target.value = ''; return; }
   const f = e.target.files[0]; if(!f) return;
   if(typeof XLSX === 'undefined') return alert('XLSX kütüphanesi yüklenemedi.');
   try {
@@ -1188,6 +1241,7 @@ $('xlsxStock').onchange = async e => {
 };
 
 $('btnClearStock').onclick = async () => {
+  if(!requireAdmin()) return;
   if(confirm('Tüm stok silinsin mi?')){ stock = {}; saveLocalOnly(); renderStock(); await pushStockChunks(); }
 };
 
@@ -1238,7 +1292,7 @@ function renderStock(){
 $('stockSearch').oninput = () => { stockLimit = 100; renderStock(); };
 $('stockSort').onchange = () => { stockLimit = 100; renderStock(); };
 $('btnStockMore').onclick = () => { stockLimit += 100; renderStock(); };
-window.delStock = async c => { delete stock[c]; saveLocalOnly(); renderStock(); await pushStockChunks(); };
+window.delStock = async c => { if(!requireAdmin()) return; delete stock[c]; saveLocalOnly(); renderStock(); await pushStockChunks(); };
 
 function renderReports(){
   const sel = $('repStoreFilter')?.value || '__active__';
@@ -1246,23 +1300,19 @@ function renderReports(){
   const scoped = sel === '__all__' ? sales : sales.filter(r => (r.store || 'Hatko Merkez') === targetStore);
 
   const sum = scoped.reduce((a,b)=>a+(Number(b.total)||0),0);
-  const nakit = scoped.filter(r=>r.payType==='nakit'||r.payType==='pesin').reduce((a,b)=>a+(Number(b.total)||0),0);
-  const kart = scoped.filter(r=>r.payType==='kart').reduce((a,b)=>a+(Number(b.total)||0),0);
-  const cari = scoped.filter(r=>r.payType==='cari').reduce((a,b)=>a+(Number(b.total)||0),0);
-  $('repSummary').textContent = `${scoped.length} satış · Toplam ${fmt(sum)} (Nakit: ${fmt(nakit)} · Kart: ${fmt(kart)} · Cari: ${fmt(cari)})`;
+  const retCount = scoped.filter(r => r.isReturn || (Number(r.total)||0) < 0).length;
+  $('repSummary').textContent = `${scoped.length} kayıt (${retCount} iade) · Net Toplam ${fmt(sum)}`;
 
   const todayStr = new Date().toISOString().slice(0,10);
   const todaySales = scoped.filter(r => (r.date || '') === todayStr);
-  const tNakit = todaySales.filter(r=>r.payType==='nakit'||r.payType==='pesin').reduce((a,b)=>a+(Number(b.total)||0),0);
-  const tKart = todaySales.filter(r=>r.payType==='kart').reduce((a,b)=>a+(Number(b.total)||0),0);
-  const tCari = todaySales.filter(r=>r.payType==='cari').reduce((a,b)=>a+(Number(b.total)||0),0);
+  const tSum = todaySales.reduce((a,b)=>a+(Number(b.total)||0),0);
+  const tRet = todaySales.filter(r=>r.isReturn || (Number(r.total)||0) < 0).length;
   const byUser = {};
   for(const r of todaySales){ const u = r.user || '-'; byUser[u] = (byUser[u]||0) + (Number(r.total)||0); }
   const userLines = Object.entries(byUser).map(([u,v])=>`${u}: <b>${fmt(v)}</b>`).join('<br>') || 'Bugün kayıt yok';
   if($('eodGrid')){
     $('eodGrid').innerHTML = `
-      <div class="eod-box"><b>Bugün (${sel==='__all__'?'Tüm Şubeler':targetStore})</b><div>Toplam: <b>${fmt(tNakit+tKart+tCari)}</b><br>${todaySales.length} işlem</div></div>
-      <div class="eod-box"><b>Ödeme Kırılımı</b><div>Nakit: <b>${fmt(tNakit)}</b><br>Kart: <b>${fmt(tKart)}</b><br>Cari: <b>${fmt(tCari)}</b></div></div>
+      <div class="eod-box"><b>Bugün (${sel==='__all__'?'Tüm Şubeler':targetStore})</b><div>Net: <b>${fmt(tSum)}</b><br>${todaySales.length} işlem (${tRet} iade)</div></div>
       <div class="eod-box"><b>Kasiyer Özeti</b><div>${userLines}</div></div>
     `;
   }
@@ -1270,17 +1320,19 @@ function renderReports(){
   const tb = $('repBody'); tb.innerHTML = '';
   scoped.forEach(r => {
     const idx = sales.indexOf(r);
-    const vade = r.payType==='cari'&&r.months>1?`${r.months} ay (${fmt(r.plan?.[0]?.amt||0)}/ay)`:payLabel(r.payType);
+    const retTag = (r.isReturn || (Number(r.total)||0) < 0) ? '<span class="ret-badge">İADE</span>' : '';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${r.store}</div></td><td>${r.user}</td><td><b>${r.cari}</b><div class="hint">${vade}</div></td><td class="pprice">${fmt(r.total)}</td><td class="nowrap"><button class="btn btn-pri btn-sm" onclick="showSaleReceipt(${idx})">Fiş</button> <button class="btn btn-err btn-sm" onclick="deleteSingleSale(${idx})">İptal</button></td>`;
+    tr.innerHTML = `<td class="nowrap">${r.ts}<div class="hint">${r.store}</div></td><td>${r.user}</td><td>${retTag || '<span class="hint">Satış</span>'}</td><td class="pprice">${fmt(r.total)}</td><td class="nowrap"><button class="btn btn-pri btn-sm" onclick="showSaleReceipt(${idx})">Fiş</button> <button class="btn btn-err btn-sm" onclick="deleteSingleSale(${idx})">İptal</button></td>`;
     tb.appendChild(tr);
   });
 }
 if($('repStoreFilter')) $('repStoreFilter').onchange = renderReports;
 window.showSaleReceipt = idx => { const s = sales[idx]; if(s) openReceiptModal(s); };
 window.deleteSingleSale = async idx => {
+  if(!requireAdmin()) return;
   const s = sales[idx]; if(!s) return;
-  if(!confirm(`"${s.cari}" (${fmt(s.total)}) satışı iptal edilsin mi?`)) return;
+  if(!confirm(`"${s.ts}" (${fmt(s.total)}) kaydı iptal edilip stok geri alınsın mı?`)) return;
+  if(applyCartStockDelta(s.rows, s.store, +1)){ saveLocalOnly(); pushStockChunks(); }
   if(salesCol && s._docId){
     try { await salesCol.doc(s._docId).delete(); } catch(e){ alert('Silinemedi: '+e.message); }
   } else {
@@ -1289,16 +1341,18 @@ window.deleteSingleSale = async idx => {
 };
 
 $('btnClearSales').onclick = async () => {
+  if(!requireAdmin()) return;
   if(!confirm('Tüm satışlar silinsin mi?')) return;
   if(salesCol){ const snap = await salesCol.get(); const b = db.batch(); snap.forEach(d=>b.delete(d.ref)); await b.commit(); }
   sales = []; saveLocalOnly(); renderReports();
 };
 
 function renderDiscs(){ const tb = $('discBody'); tb.innerHTML = ''; for(const d of discs){ const tr = document.createElement('tr'); tr.innerHTML = `<td><b>${d.name}</b></td><td>%${d.pct}</td><td><button class="btn btn-ghost btn-sm" onclick="delDisc('${d.id}')">Sil</button></td>`; tb.appendChild(tr); } }
-$('btnAddDisc').onclick = () => { const name=$('ndName').value.trim(), pct=parseFloat($('ndPct').value); if(!name||!Number.isFinite(pct)||pct<=0) return; discs.push({id:'d'+Date.now(),name,pct}); persist(); renderDiscs(); renderPosDiscBar(); $('ndName').value=''; $('ndPct').value=''; };
-window.delDisc = id => { discs = discs.filter(x=>x.id!==id); persist(); renderDiscs(); renderPosDiscBar(); };
+$('btnAddDisc').onclick = () => { if(!requireAdmin()) return; const name=$('ndName').value.trim(), pct=parseFloat($('ndPct').value); if(!name||!Number.isFinite(pct)||pct<=0) return; discs.push({id:'d'+Date.now(),name,pct}); persist(); renderDiscs(); renderPosDiscBar(); $('ndName').value=''; $('ndPct').value=''; };
+window.delDisc = id => { if(!requireAdmin()) return; discs = discs.filter(x=>x.id!==id); persist(); renderDiscs(); renderPosDiscBar(); };
 
 $('btnAddUser').onclick = async () => {
+  if(!requireAdmin()) return;
   const name=$('nuName').value.trim(), email=$('nuEmail').value.trim().toLowerCase(), pass=$('nuPass').value, role=$('nuRole').value;
   if(!email.includes('@')||pass.length<4) return alert('Geçerli e-posta ve en az 4 karakter şifre gir.');
   if(users.some(u=>u.email.toLowerCase()===email)) return alert('Bu e-posta zaten var.');
@@ -1318,8 +1372,9 @@ function renderUsers(){
     tb.appendChild(tr);
   }
 }
-window.toggleRole = em => { const t=users.find(u=>u.email.toLowerCase()===em.toLowerCase()); if(!t||t.locked) return; t.role=t.role==='admin'?'staff':'admin'; persist(); renderUsers(); };
+window.toggleRole = em => { if(!requireAdmin()) return; const t=users.find(u=>u.email.toLowerCase()===em.toLowerCase()); if(!t||t.locked) return; t.role=t.role==='admin'?'staff':'admin'; persist(); renderUsers(); };
 window.delUser = em => {
+  if(!requireAdmin()) return;
   const t = users.find(u => u.email.toLowerCase() === em.toLowerCase());
   if(!t || t.locked || t.email.toLowerCase() === (session?.email||'').toLowerCase()) return;
   if(confirm(em + ' buluttan silinsin mi?')){ users = users.filter(u => u.email.toLowerCase() !== em.toLowerCase()); persist(); renderUsers(); }
@@ -1327,6 +1382,7 @@ window.delUser = em => {
 
 $('btnBackup').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({users,stock,sales,discs},null,2)],{type:'application/json'})); a.download='hatko-pos-yedek.json'; a.click(); };
 $('restoreFile').onchange = async e => {
+  if(!requireAdmin()){ e.target.value = ''; return; }
   const f=e.target.files[0]; if(!f) return;
   const data=JSON.parse(await f.text());
   if(data.users)users=data.users;
