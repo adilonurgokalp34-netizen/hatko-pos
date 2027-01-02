@@ -538,6 +538,7 @@ window.onerror = function(msg, url, line, col, err) {
   console.error('Global error:', msg, line, col, err);
   return false;
 };
+
 function canAddToCart(item) {
   if (!item) return false;
   const price = Number(item.price ?? item.fiyat ?? 0);
@@ -1549,36 +1550,18 @@ function handleDetectedBarcode(rawCode, format = '') {
   if (!code || code.length < 4) return;
 
   const now = Date.now();
-  if (code === lastScannedCode && (now - lastScannedAt) < 1200) return;
-
-  const hit = findProduct(code);
-  if (!hit) {
-    lastScannedCode = code;
-    lastScannedAt = now;
-    $('q').value = cleanRaw;
-    $('qHint').style.color = '#dc2626';
-    $('qHint').textContent = `✕ Stokta yok (${format || '?'}) - sepete eklenmedi: ${cleanRaw}`;
-    return;
-  }
-
-  if (!canAddToCart(hit)) {
-    lastScannedCode = code;
-    lastScannedAt = now;
-    $('qHint').style.color = '#dc2626';
-    $('qHint').textContent = `✕ Fiyatı 0 TL (sepete eklenmedi): ${hit.name}`;
-    return;
-  }
+  if (code === lastScannedCode && (now - lastScannedAt) < 900) return;
 
   scanLock = true;
   lastScannedCode = code;
   lastScannedAt = now;
+
+  $('q').value = cleanRaw;
   $('qHint').style.color = '#16a34a';
+  $('qHint').textContent = `✓ OKUNDU (${format || '?'}): ${cleanRaw}`;
   playBeep(true);
-  $('q').value = hit.code;
-  addToCart(hit);
-  $('qHint').style.color = '#16a34a';
-  $('qHint').textContent = `✓ Eklendi: ${hit.name} [${hit.code}]`;
-  setTimeout(() => { scanLock = false; }, 450);
+
+  setTimeout(() => { scanLock = false; }, 350);
 }
 
 function onQuaggaDetected(res) {
